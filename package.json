@@ -20,7 +20,10 @@
     "test:integration": "bun test ./tests/integration",
     "seed": "bun run scripts/seed.ts",
     "check": "bun run lint && bun run typecheck && bun run check:boundaries && bun run test",
-    "toy-agent": "bun run scripts/toy-agent.ts"
+    "toy-agent": "bun run scripts/toy-agent.ts",
+    "worker": "bun run apps/worker/src/index.ts",
+    "kb:seed": "bun run scripts/kb-seed.ts",
+    "kb:search": "bun run scripts/kb-search.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

@@ -1,0 +1,32 @@
+// Background worker: consumes durable jobs from Postgres. Run with `bun run worker`.
+import {
+  createDb,
+  createFsBlobStore,
+  createJobQueue,
+  createModels,
+  defineIngestJob,
+  handleIngest,
+  loadEnv,
+  redactUrl,
+} from "@repo/core";
+
+const env = loadEnv();
+const { db, pool } = createDb(env.DATABASE_URL);
+const queue = createJobQueue(env.DATABASE_URL);
+const deps = { db, blobs: createFsBlobStore(env.BLOB_DIR), embedder: createModels(env).embedder() };
+
+await defineIngestJob(queue).work(handleIngest(deps));
+console.log(`[worker] listening for jobs on ${redactUrl(env.DATABASE_URL)}`);
+
+let stopping = false;
+async function shutdown(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  console.log(`[worker] ${signal}: finishing active jobs…`);
+  // Graceful stop waits for running handlers; unfinished jobs are retried by pg-boss after expiry.
+  await queue.stop();
+  await pool.end();
+  process.exit(0);
+}
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));

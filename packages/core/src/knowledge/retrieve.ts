@@ -26,9 +26,12 @@ export type RetrieveInput = {
 const RRF_K = 60;
 const CANDIDATES = 20;
 
-/** "Is Orbitly SOC 2 compliant?" → "orbitly | soc | 2 | compliant" (Postgres drops stop words and stems the rest). */
+/**
+ * "Is Orbitly SOC 2 compliant?" → "orbitly | soc | compliant". Postgres drops stop words and stems the rest;
+ * one-character tokens like "2" match numbered lists everywhere, so they are left to the vector search.
+ */
 function orQuery(query: string): string {
-  const words = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const words = (query.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 1);
   return [...new Set(words)].join(" | ");
 }
 

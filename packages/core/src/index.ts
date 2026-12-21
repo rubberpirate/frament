@@ -17,7 +17,9 @@ export {
 export { resolvePrincipal } from "./identity/principal.ts";
 export { createLocalEmbedder, EMBED_DIMS, type Embedder } from "./inference/embeddings.ts";
 export { createModels, type ModelEnv, type Models, PROVIDERS } from "./inference/models.ts";
+export { createJobQueue, type JobOptions, type JobQueue } from "./jobs/queue.ts";
 export { type Chunk, chunkMarkdown } from "./knowledge/chunk.ts";
+export { defineIngestJob, handleIngest } from "./knowledge/ingest-job.ts";
 export { type KnowledgeDeps, knowledgeRepo } from "./knowledge/knowledge.repo.ts";
 export {
   mimeTypeFor,
