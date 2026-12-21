@@ -50,6 +50,22 @@ Every error we raise on purpose is an `AppError` with a fixed `code` such as `CO
 `code`, not the message text, so we can reword messages without breaking anything. Later, each code maps to an HTTP status and a
 user-friendly message (plan §8).
 
+### Docker Compose
+A `docker-compose.yml` file describes the services the app needs (for now just Postgres) so anyone can start them with one command:
+`docker compose up -d`. Later it will also run the web app, the worker and migrations, so the whole system starts the same way everywhere.
+
+### Volume
+`pgdata` is a named Docker volume: the database files live there, not inside the container. Stopping or recreating the container keeps
+the data. Only `docker compose down -v` deletes it.
+
+### Healthcheck
+Compose runs `pg_isready` every 5 seconds and marks the container `healthy` once Postgres accepts connections.
+Other services (and `docker compose up --wait`) wait for "healthy" instead of guessing with sleeps, which avoids flaky startups.
+
+### pgvector
+A Postgres extension that adds a `vector` column type and similarity search (e.g. cosine distance) with fast indexes (HNSW).
+It lets us store embeddings next to normal rows in the same database, so we don't need a separate vector database.
+
 ### Lockfile (`bun.lock`)
 Records the exact version of every installed dependency, so every machine (and CI) installs the same thing.
 It is committed to git. `bun install --frozen-lockfile` in CI fails if the lockfile is out of date.
