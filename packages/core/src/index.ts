@@ -18,6 +18,7 @@ export { resolvePrincipal } from "./identity/principal.ts";
 export { createLocalEmbedder, EMBED_DIMS, type Embedder } from "./inference/embeddings.ts";
 export { createModels, type ModelEnv, type Models, PROVIDERS } from "./inference/models.ts";
 export { type Chunk, chunkMarkdown } from "./knowledge/chunk.ts";
+export { type KnowledgeDeps, knowledgeRepo } from "./knowledge/knowledge.repo.ts";
 export {
   mimeTypeFor,
   type ParsedDocument,
@@ -25,6 +26,7 @@ export {
   SUPPORTED_TYPES,
   type SupportedType,
 } from "./knowledge/parse.ts";
+export { type RetrievedChunk, type RetrieveInput, retrieve } from "./knowledge/retrieve.ts";
 export { decrypt, type Encrypted, encrypt, importMasterKey } from "./security/crypto.ts";
 export { maskPii } from "./security/mask.ts";
 export { secretsRepo } from "./security/secrets.repo.ts";

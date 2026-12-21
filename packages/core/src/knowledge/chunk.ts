@@ -32,18 +32,28 @@ export function chunkMarkdown(markdown: string): Chunk[] {
     paragraphs = [];
   };
 
-  for (const block of markdown.split(/\n{2,}/)) {
-    const heading = /^(#{1,6})\s+(.+)$/.exec(block.trim());
-    if (heading?.[1] && heading[2] && !block.trim().includes("\n")) {
+  let lines: string[] = [];
+  const endParagraph = () => {
+    const text = lines.join("\n").trim();
+    if (text) paragraphs.push(text);
+    lines = [];
+  };
+
+  for (const line of markdown.split("\n")) {
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line.trim());
+    if (heading?.[1] && heading[2]) {
+      endParagraph();
       flush();
       const level = heading[1].length;
       headings.length = level - 1;
       headings[level - 1] = heading[2].trim();
-      continue;
+    } else if (!line.trim()) {
+      endParagraph();
+    } else {
+      lines.push(line);
     }
-    const text = block.trim();
-    if (text) paragraphs.push(text);
   }
+  endParagraph();
   flush();
   return chunks;
 }

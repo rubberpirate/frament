@@ -24,6 +24,16 @@ describe("chunkMarkdown", () => {
     expect(chunks.map((c) => c.ordinal)).toEqual([0, 1, 2, 3]);
   });
 
+  test("recognises headings directly followed by text without a blank line", () => {
+    const chunks = chunkMarkdown(
+      "# Security\n## Certifications\nSOC 2 Type II.\nRenewed yearly.\n## Residency\nEU.",
+    );
+    expect(chunks.map((c) => [c.headingPath, c.content])).toEqual([
+      ["Security > Certifications", "SOC 2 Type II.\nRenewed yearly."],
+      ["Security > Residency", "EU."],
+    ]);
+  });
+
   test("packs paragraphs up to the size limit and overlaps by one paragraph", () => {
     const para = (n: number) => `${n} ${"word ".repeat(120)}`.trim();
     const chunks = chunkMarkdown(["# Doc", para(1), para(2), para(3), para(4)].join("\n\n"));
