@@ -2,28 +2,30 @@ import { describe, expect, test } from "bun:test";
 import { createModels } from "./models.ts";
 
 const models = createModels({
-  OPENAI_API_KEY: "sk-test",
-  MODEL_CHAT_DEFAULT: "openai:gpt-6.3-astra",
-  MODEL_CHAT_FAST: "openai:gpt-5.4-mini",
-  MODEL_EMBED_DEFAULT: "openai:text-embedding-3-small",
+  TOKENROUTER_BASE_URL: "https://api.tokenrouter.com/v1",
+  TOKENROUTER_API_KEY: "sk-test",
+  MODEL_CHAT_DEFAULT: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
+  MODEL_CHAT_FAST: "tokenrouter:nvidia/nemotron:free",
+  MODEL_EMBED_DEFAULT: "tokenrouter:openai/text-embedding-3-small",
 });
 
 describe("model registry", () => {
   test("resolves aliases to concrete ids and passes concrete ids through", () => {
-    expect(models.resolveChatId("chat-default")).toBe("openai:gpt-6.3-astra");
-    expect(models.resolveChatId("chat-fast")).toBe("openai:gpt-5.4-mini");
-    expect(models.resolveChatId("openai:gpt-5.5")).toBe("openai:gpt-5.5");
+    expect(models.resolveChatId("chat-default")).toBe("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free");
+    expect(models.resolveChatId("chat-fast")).toBe("tokenrouter:nvidia/nemotron:free");
+    expect(models.resolveChatId("tokenrouter:openai/gpt-6-sol")).toBe("tokenrouter:openai/gpt-6-sol");
   });
 
   test("rejects unknown providers and malformed ids", () => {
-    for (const id of ["anthropic:claude", "gpt-5", "openai:", "chat-unknown"]) {
+    for (const id of ["openai:gpt-5", "gpt-5", "tokenrouter:", ":x", "chat-unknown"]) {
       expect(() => models.resolveChatId(id)).toThrow(expect.objectContaining({ code: "VALIDATION_FAILED" }));
     }
   });
 
-  test("builds models without calling the network", () => {
-    const { modelId, model } = models.chat("chat-default");
-    expect(modelId).toBe("openai:gpt-6.3-astra");
-    expect(typeof model === "object" && model.modelId).toBe("gpt-6.3-astra");
+  test("builds models without calling the network, keeping ':' inside model ids", () => {
+    const { modelId, model } = models.chat("chat-fast");
+    expect(modelId).toBe("tokenrouter:nvidia/nemotron:free");
+    expect(typeof model === "object" && model.modelId).toBe("nvidia/nemotron:free");
+    expect(typeof model === "object" && model.provider).toStartWith("tokenrouter");
   });
 });

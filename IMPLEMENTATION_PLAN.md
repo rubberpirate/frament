@@ -95,7 +95,7 @@ We also aim for the **smallest operational footprint**: one Postgres does almost
 | Runtime / package manager / tests | **Bun** | Fast installs, native TS, built-in test runner, built-in S3 client | MIT | none |
 | Monorepo | **Bun workspaces** | Modular packages with zero extra tooling | — | none |
 | LLM abstraction, agent loop, streaming, tools | **Vercel AI SDK** (`ai`, `@ai-sdk/openai`, `@ai-sdk/react`) | Unified model interface, typed tools (Zod), multi-step loops (`stopWhen`, `prepareStep`), structured outputs, OTel telemetry, mock models for tests | Apache-2.0 | library |
-| Model provider (one working) | **OpenAI** (chat + `text-embedding-3-small`) | Reliable tool calling. Swappable through the provider registry | commercial API | API key |
+| Model provider (one working) | **TokenRouter** (OpenAI-compatible router; chat via Chat Completions, embeddings via `openai/text-embedding-3-small`) | One key for many vendors, free DeepSeek tier for development, reliable tool calling. Reached through `@ai-sdk/openai` with a custom `baseURL` | commercial API | API key |
 | Web framework | **Next.js (App Router)** | First-class AI SDK streaming (`useChat`). One app hosts chat, admin, studio and API | MIT | 1 container |
 | UI | **Tailwind + shadcn/ui + AI Elements** | Ready-made chat components; functional over polished | MIT / Apache-2.0 | none |
 | Validation | **Zod** | One schema for API input, tool input, agent config, lead and LLM output | MIT | none |
@@ -163,7 +163,7 @@ flowchart TB
   end
 
   PG[("PostgreSQL + pgvector")]
-  LLM["OpenAI"]
+  LLM["TokenRouter (OpenAI-compatible)"]
   LF["Langfuse"]
 
   APP --> CAP --> HAR --> CORE
@@ -377,7 +377,7 @@ const AgentConfig = z.object({
   policies: z.object({
     maxSteps: z.number().int().min(1).max(10).default(5),
     maxToolCallsPerTurn: z.number().int().max(10).default(6),
-    turnTimeoutMs: z.number().int().max(120_000).default(45_000),
+    turnTimeoutMs: z.number().int().max(120_000).default(90_000),
     maxInputChars: z.number().int().max(8000).default(4000),
     historyWindow: z.number().int().max(40).default(20),
   }),
@@ -660,7 +660,7 @@ sweeper. API latency never depends on long jobs.
   1. `bun install --frozen-lockfile` → Biome → typecheck → boundary check
   2. unit tests (mock models, no network)
   3. integration tests with a Postgres service container (migrations, cross-org denial, RBAC, idempotency, release gate)
-  4. eval job, which runs only when the `OPENAI_API_KEY` secret is present and fails the build if mandatory cases fail
+  4. eval job, which runs only when the `TOKENROUTER_API_KEY` secret is present and fails the build if mandatory cases fail
   5. Docker image build. On tag: push the image and attach release artifacts (image digest, frozen agent bundles, eval report)
 - **Install / upgrade docs** (`docs/RUNBOOK.md`): `cp .env.example .env && docker compose up -d`. To upgrade:
   `docker compose pull && docker compose run --rm migrate && docker compose up -d`. Agent configs are upgraded on read by upcasters.
@@ -767,7 +767,7 @@ monitoring "degraded" flag → Studio diff view polish. The release gate, evals,
 
 | Decision | Default |
 |---|---|
-| Model provider | OpenAI (chat + embeddings). An API key is required |
+| Model provider | **Decided:** TokenRouter (`TOKENROUTER_BASE_URL`, `TOKENROUTER_API_KEY`), default chat model `deepseek/deepseek-v4.1-flash-1214-free`. It is slow (~10–20 s per step), so the default `turnTimeoutMs` is 90 s. Embeddings need paid balance on the account |
 | Langfuse | Langfuse Cloud free tier during development; self-host profile is documented |
 | AI SDK version | Latest stable at the time of setup (pinned in `bun.lock`); verify API names against the current docs |
 | Next.js runtime | **Decided:** the web app runs on the **Node runtime with Turbopack**, launched through `bun` scripts. Next.js 16.5 on the Bun runtime with Turbopack can't load server externals such as `pg`. Bun remains the package manager, script runner, test runner and worker runtime |

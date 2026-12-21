@@ -19,7 +19,8 @@
     "auth:generate": "bunx auth@1.7.31 generate --config scripts/auth-cli.config.ts --output packages/core/src/identity/auth.schema.ts --yes",
     "test:integration": "bun test ./tests/integration",
     "seed": "bun run scripts/seed.ts",
-    "check": "bun run lint && bun run typecheck && bun run check:boundaries && bun run test"
+    "check": "bun run lint && bun run typecheck && bun run check:boundaries && bun run test",
+    "toy-agent": "bun run scripts/toy-agent.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

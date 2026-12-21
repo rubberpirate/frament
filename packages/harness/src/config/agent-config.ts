@@ -33,7 +33,7 @@ export const AgentConfig = z.object({
     .object({
       maxSteps: z.number().int().min(1).max(10).default(5),
       maxToolCallsPerTurn: z.number().int().min(0).max(10).default(6),
-      turnTimeoutMs: z.number().int().min(1000).max(120_000).default(45_000),
+      turnTimeoutMs: z.number().int().min(1000).max(120_000).default(90_000),
       maxInputChars: z.number().int().min(100).max(8000).default(4000),
       historyWindow: z.number().int().min(2).max(40).default(20),
     })

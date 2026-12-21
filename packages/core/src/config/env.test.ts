@@ -14,10 +14,11 @@ describe("loadEnv", () => {
       NODE_ENV: "development",
       LOG_LEVEL: "info",
       APP_URL: "http://localhost:3000",
-      MODEL_CHAT_DEFAULT: "openai:gpt-6.3-astra",
-      MODEL_CHAT_FAST: "openai:gpt-5.4-mini",
-      MODEL_EMBED_DEFAULT: "openai:text-embedding-3-small",
-      OPENAI_API_KEY: undefined,
+      MODEL_CHAT_DEFAULT: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
+      MODEL_CHAT_FAST: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
+      MODEL_EMBED_DEFAULT: "tokenrouter:openai/text-embedding-3-small",
+      TOKENROUTER_BASE_URL: "https://api.tokenrouter.com/v1",
+      TOKENROUTER_API_KEY: undefined,
       ...valid,
     });
   });
@@ -35,8 +36,8 @@ describe("loadEnv", () => {
     }
   });
 
-  test("treats an empty OPENAI_API_KEY (as copied from .env.example) as not set", () => {
-    expect(loadEnv({ ...valid, OPENAI_API_KEY: "" }).OPENAI_API_KEY).toBeUndefined();
+  test("treats an empty TOKENROUTER_API_KEY (as copied from .env.example) as not set", () => {
+    expect(loadEnv({ ...valid, TOKENROUTER_API_KEY: "" }).TOKENROUTER_API_KEY).toBeUndefined();
   });
 
   test("rejects a master key that is not 32 bytes", () => {

@@ -1,33 +1,51 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { createProviderRegistry, type EmbeddingModel, type LanguageModel } from "ai";
+import type { EmbeddingModel, LanguageModel } from "ai";
 import { AppError } from "../errors.ts";
 
 export type ModelEnv = {
-  OPENAI_API_KEY?: string | undefined;
+  TOKENROUTER_BASE_URL: string;
+  TOKENROUTER_API_KEY?: string | undefined;
   MODEL_CHAT_DEFAULT: string;
   MODEL_CHAT_FAST: string;
   MODEL_EMBED_DEFAULT: string;
 };
 
-/** Providers we can serve. A self-hosted OpenAI-compatible server (vLLM, LiteLLM) would be one more entry here. */
-export const PROVIDERS = ["openai"] as const;
+/** Providers we can serve. Each is an OpenAI-compatible endpoint; adding one is one more entry in `createModels`. */
+export const PROVIDERS = ["tokenrouter"] as const;
 
 export type Models = ReturnType<typeof createModels>;
 
+/** "provider:model" → parts. Splits on the first ":" only, since router model ids may contain ":" (e.g. "x:free"). */
+function parseId(id: string): { provider: string; model: string } | null {
+  const i = id.indexOf(":");
+  if (i <= 0 || i === id.length - 1) return null;
+  return { provider: id.slice(0, i), model: id.slice(i + 1) };
+}
+
 export function createModels(env: ModelEnv) {
-  const registry = createProviderRegistry({ openai: createOpenAI({ apiKey: env.OPENAI_API_KEY }) });
+  // TokenRouter routes many vendors' models; not all support the Responses API, so use Chat Completions.
+  const tokenrouter = createOpenAI({
+    name: "tokenrouter",
+    baseURL: env.TOKENROUTER_BASE_URL,
+    apiKey: env.TOKENROUTER_API_KEY,
+  });
   const aliases: Record<string, string> = {
     "chat-default": env.MODEL_CHAT_DEFAULT,
     "chat-fast": env.MODEL_CHAT_FAST,
   };
 
+  function resolve(id: string) {
+    const parts = parseId(id);
+    if (!parts || !PROVIDERS.some((p) => p === parts.provider)) {
+      throw new AppError("VALIDATION_FAILED", `Unknown model "${id}"`);
+    }
+    return parts;
+  }
+
   /** Alias → concrete "provider:model" id. Frozen agent versions store the concrete id, so env changes can't alter them. */
   function resolveChatId(id: string): string {
     const resolved = aliases[id] ?? id;
-    const [provider, model] = resolved.split(":");
-    if (!model || !PROVIDERS.some((p) => p === provider)) {
-      throw new AppError("VALIDATION_FAILED", `Unknown model "${id}"`);
-    }
+    resolve(resolved);
     return resolved;
   }
 
@@ -35,10 +53,10 @@ export function createModels(env: ModelEnv) {
     resolveChatId,
     chat(id: string): { modelId: string; model: LanguageModel } {
       const modelId = resolveChatId(id);
-      return { modelId, model: registry.languageModel(modelId as `openai:${string}`) };
+      return { modelId, model: tokenrouter.chat(resolve(modelId).model) };
     },
     embedding(): EmbeddingModel {
-      return registry.embeddingModel(env.MODEL_EMBED_DEFAULT as `openai:${string}`);
+      return tokenrouter.embedding(resolve(env.MODEL_EMBED_DEFAULT).model);
     },
   };
 }
