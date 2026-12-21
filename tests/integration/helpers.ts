@@ -3,7 +3,7 @@ import { organization } from "@repo/core/schema";
 import { inArray } from "drizzle-orm";
 
 export const env = loadEnv();
-export const { db, pool } = createDb(env.DATABASE_URL);
+export const { db } = createDb(env.DATABASE_URL);
 
 /** Creates throwaway orgs with unique ids and returns a cleanup that deletes them (FK cascades remove their rows). */
 export async function createTestOrgs(count: number) {

@@ -14,5 +14,6 @@ export {
   SERVICE_SCOPES,
   type ServiceScope,
 } from "./identity/authorize.ts";
+export { resolvePrincipal } from "./identity/principal.ts";
 export { decrypt, type Encrypted, encrypt, importMasterKey } from "./security/crypto.ts";
 export { secretsRepo } from "./security/secrets.repo.ts";

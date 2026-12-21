@@ -121,6 +121,12 @@ on the public chat, and a **service** calling with an API key (for example CI ru
 `RequestContext { principal, requestId }`, and `authorize(ctx, action, resource)` is the *one* function that decides access.
 Having one function means the permission matrix lives in one tested place instead of being scattered across route handlers.
 
+### API keys as service identities
+CI and backend jobs can't log in with a password, so an admin creates an **API key** for them. Our keys belong to an *organization*
+(not a person) and carry **scopes** such as `evals:run`. A request with the header `x-api-key: …` becomes a `service` principal that
+can do only what its scopes allow. Publishing and org administration are never grantable to a key, so they always need a human admin.
+Better Auth stores only a hash of the key, so a leaked DB doesn't reveal usable keys.
+
 ### Why another org's data returns 404, not 403
 403 means "this exists but you can't have it", which tells an attacker the ID is real. Answering 404 ("not found") for anything in
 another org reveals nothing about other tenants. That's also why `authorize()` checks the org *before* the role.

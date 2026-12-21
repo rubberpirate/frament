@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { importMasterKey, secretsRepo } from "@repo/core";
 import { orgSecret } from "@repo/core/schema";
 import { eq } from "drizzle-orm";
-import { adminCtx, createTestOrgs, db, env, pool } from "./helpers.ts";
+import { adminCtx, createTestOrgs, db, env } from "./helpers.ts";
 
 let orgs: Awaited<ReturnType<typeof createTestOrgs>>;
 let key: CryptoKey;
@@ -14,7 +14,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await orgs.cleanup();
-  await pool.end();
 });
 
 test("each org only sees its own secrets, even with the same name", async () => {
