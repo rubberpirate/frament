@@ -11,7 +11,7 @@ These rules describe *how* to work. They are non-negotiable unless the user chan
 ### 1.1 Always use Bun
 - Install deps with `bun install` / `bun add <pkg>` / `bun add -d <pkg>`.
 - Run scripts with `bun run <script>` and one-off binaries with `bunx <bin>`.
-- Run tests with `bun test`.
+- Run tests with `bun run test` (unit, no network/DB) and `bun run test:integration` (needs Postgres from Docker Compose).
 - **Never** use `npm`, `npx`, `yarn`, `pnpm` or `node` directly, and never create `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml`.
 - If a tool's docs only show `npx …` or `npm …`, translate it to the `bunx …` / `bun …` equivalent.
 - Exception (decided with the user): the Next.js web server runs on the **Node runtime** (no `--bun` flag), still launched via

@@ -13,6 +13,12 @@ export const EnvSchema = z.object({
   BETTER_AUTH_SECRET: z
     .string()
     .min(32, "must be at least 32 characters (generate: openssl rand -base64 32)"),
+  SECRETS_MASTER_KEY: z
+    .string()
+    .refine(
+      (v) => Buffer.from(v, "base64").length === 32,
+      "must be 32 bytes, base64 (openssl rand -base64 32)",
+    ),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

@@ -5,6 +5,7 @@ import { loadEnv, redactUrl } from "./env.ts";
 const valid = {
   DATABASE_URL: "postgres://app:s3cret@localhost:5432/app",
   BETTER_AUTH_SECRET: "x".repeat(32),
+  SECRETS_MASTER_KEY: Buffer.alloc(32, 1).toString("base64"),
 };
 
 describe("loadEnv", () => {
@@ -28,6 +29,12 @@ describe("loadEnv", () => {
       expect(appError.message).toContain("DATABASE_URL: is required");
       expect(appError.message).toContain("LOG_LEVEL");
     }
+  });
+
+  test("rejects a master key that is not 32 bytes", () => {
+    expect(() => loadEnv({ ...valid, SECRETS_MASTER_KEY: "c2hvcnQ=" })).toThrow(
+      "SECRETS_MASTER_KEY: must be 32 bytes",
+    );
   });
 
   test("rejects non-postgres database URLs", () => {

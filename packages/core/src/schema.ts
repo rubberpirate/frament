@@ -1,0 +1,3 @@
+// All Drizzle tables owned by core, for repositories in other layers and for tests.
+export * from "./identity/auth.schema.ts";
+export * from "./security/secrets.schema.ts";

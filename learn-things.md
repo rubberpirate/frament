@@ -125,6 +125,21 @@ Having one function means the permission matrix lives in one tested place instea
 403 means "this exists but you can't have it", which tells an attacker the ID is real. Answering 404 ("not found") for anything in
 another org reveals nothing about other tenants. That's also why `authorize()` checks the org *before* the role.
 
+### Encryption at rest (AES-256-GCM)
+Org secrets (e.g. a CRM API token) are encrypted before they're written to the DB, using a master key that only lives in the env.
+Someone with a DB dump alone can't read them. **GCM** mode also detects tampering: change one byte and decryption fails.
+Each value gets a random **IV** (a nonce), so two orgs with the same token still store different ciphertext.
+
+### Org-scoped repository
+A repository is the only code that queries a given table. Ours is created *per request* with the caller's context,
+`secretsRepo(db, ctx, key)`, and adds `WHERE org_id = ctx.principal.orgId` to every query. Route handlers can't forget the
+tenant filter because they never write the query themselves.
+
+### Integration tests
+Unit tests (`bun run test`) check pure logic with no database. Integration tests (`bun run test:integration`) run against the real
+Postgres from Docker Compose to prove things only a real DB can show, such as "org B cannot read org A's secret". Each test creates
+throwaway orgs and deletes them afterwards, and the foreign-key `ON DELETE CASCADE` removes their rows.
+
 ### Generated schema
 Better Auth knows which tables it needs, so `bun run auth:generate` writes them as a Drizzle schema (`auth.schema.ts`) and
 `bun run db:generate` turns that into a SQL migration. We regenerate instead of hand-editing, so the tables always match the library version.
