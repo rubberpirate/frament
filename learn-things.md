@@ -115,6 +115,16 @@ An **organization** is a tenant (a customer company). Users join orgs through th
 org: `owner`, `admin` or `analyst`. The same person could be an admin in one org and an analyst in another. Every piece of business data
 will carry an `org_id`, and the server only ever shows data from the org you're acting in.
 
+### Principal and `authorize()`
+A **principal** is "who is making this request". There are three kinds: a signed-in **user** with a role, an anonymous **visitor**
+on the public chat, and a **service** calling with an API key (for example CI running evals). Every request becomes a
+`RequestContext { principal, requestId }`, and `authorize(ctx, action, resource)` is the *one* function that decides access.
+Having one function means the permission matrix lives in one tested place instead of being scattered across route handlers.
+
+### Why another org's data returns 404, not 403
+403 means "this exists but you can't have it", which tells an attacker the ID is real. Answering 404 ("not found") for anything in
+another org reveals nothing about other tenants. That's also why `authorize()` checks the org *before* the role.
+
 ### Generated schema
 Better Auth knows which tables it needs, so `bun run auth:generate` writes them as a Drizzle schema (`auth.schema.ts`) and
 `bun run db:generate` turns that into a SQL migration. We regenerate instead of hand-editing, so the tables always match the library version.

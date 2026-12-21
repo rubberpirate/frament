@@ -4,3 +4,13 @@ export { type Env, EnvSchema, loadEnv, redactUrl } from "./config/env.ts";
 export { createDb, type Db } from "./data/db.ts";
 export { AppError, type ErrorCode, isAppError } from "./errors.ts";
 export { type Auth, createAuth, ORG_ROLES, type OrgRole } from "./identity/auth.ts";
+export {
+  ACTIONS,
+  type Action,
+  authorize,
+  can,
+  type Principal,
+  type RequestContext,
+  SERVICE_SCOPES,
+  type ServiceScope,
+} from "./identity/authorize.ts";
