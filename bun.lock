@@ -61,6 +61,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@repo/core": "workspace:*",
+        "zod": "^4.6.7",
       },
     },
   },
