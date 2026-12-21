@@ -13,4 +13,5 @@ export {
   toolName,
 } from "./catalog/catalog.ts";
 export { AgentConfig, type AgentConfigInput, parseAgentConfig } from "./config/agent-config.ts";
+export { type AssembleInput, assembleContext, fenceUntrusted } from "./context/assemble.ts";
 export { buildToolSet, type ToolOutcome, toolAllowed } from "./tools/guarded.ts";
