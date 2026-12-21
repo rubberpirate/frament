@@ -1,0 +1,22 @@
+{
+  "name": "hooman-agent-foundation",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json && bun run --filter '@repo/*' typecheck",
+    "test": "bun test",
+    "check:boundaries": "bun run scripts/check-boundaries.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
+  }
+}

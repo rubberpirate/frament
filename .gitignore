@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Secrets: only .env.example is tracked
+.env
+.env.*
+!.env.example
+
+# Local data
+/data/
