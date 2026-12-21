@@ -81,6 +81,25 @@ call a service in a package, and return the result. No business logic lives in t
 **Readiness** (`/api/health/ready`, added later) answers "can I serve traffic right now?" by checking the DB and migrations.
 They're separate on purpose: if the DB goes down, restarting the web container wouldn't fix it, so liveness must not depend on the DB.
 
+---
+
+## Phase 1: Data & identity
+
+### ORM (Drizzle)
+An ORM lets us describe tables in TypeScript and write queries that are type-checked, for example `db.select().from(agents)`.
+Drizzle stays close to plain SQL (no hidden magic), so what you write is what runs. Its tooling, `drizzle-kit`, turns our table
+definitions into SQL migration files.
+
+### Migrations
+A migration is a numbered SQL file that changes the database schema, such as `0000_enable_pgvector.sql`. They run in order, and
+Postgres records each applied one in `drizzle.__drizzle_migrations`, so `bun run db:migrate` only applies new ones and running it
+twice is safe. Every environment (your laptop, CI, Docker) reaches the exact same schema by replaying the same files.
+Workflow: change a `*.schema.ts` file → `bun run db:generate` writes the SQL → review it → `bun run db:migrate` applies it.
+
+### Connection pool
+Opening a database connection is slow, so `pg.Pool` keeps a few connections open and lends them out per query.
+The app creates one pool at startup and reuses it. Scripts close it (`pool.end()`) when they're done so the process can exit.
+
 ### Lockfile (`bun.lock`)
 Records the exact version of every installed dependency, so every machine (and CI) installs the same thing.
 It is committed to git. `bun install --frozen-lockfile` in CI fails if the lockfile is out of date.

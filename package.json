@@ -13,12 +13,15 @@
     "typecheck": "tsc -p tsconfig.json && bun run --filter '@repo/*' typecheck",
     "test": "bun test",
     "check:boundaries": "bun run scripts/check-boundaries.ts",
-    "env:check": "bun run scripts/env-check.ts"
+    "env:check": "bun run scripts/env-check.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun run scripts/db-migrate.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@repo/core": "workspace:*",
     "@types/bun": "^1.5.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.1.2",
     "zod": "^4.6.7"
   }
