@@ -1,0 +1,24 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { getAdminSession } from "@/lib/session";
+import { SignOutButton } from "./sign-out-button";
+
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const { user, orgName, principal } = await getAdminSession();
+  return (
+    <div className="admin">
+      <header>
+        <strong>{orgName}</strong>
+        <nav>
+          <Link href="/admin">Overview</Link>
+          <Link href="/admin/settings">Settings</Link>
+        </nav>
+        <span>
+          {user.email} · <em>{principal.role}</em>
+        </span>
+        <SignOutButton />
+      </header>
+      <main>{children}</main>
+    </div>
+  );
+}

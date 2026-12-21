@@ -146,6 +146,16 @@ Unit tests (`bun run test`) check pure logic with no database. Integration tests
 Postgres from Docker Compose to prove things only a real DB can show, such as "org B cannot read org A's secret". Each test creates
 throwaway orgs and deletes them afterwards, and the foreign-key `ON DELETE CASCADE` removes their rows.
 
+### Thin route handlers
+Each API route follows the same four steps: **resolve who's calling** (`requireContext`) → **authorize** → **validate the body**
+(`parseBody` with Zod) → **call a repository/service** and respond. The `route()` wrapper turns any `AppError` into JSON with a stable
+`code` and the matching HTTP status (400/401/403/404), so every endpoint reports errors the same way and never leaks stack traces.
+
+### Server vs client components
+In Next.js, page components run on the **server** by default. They can read the session and query the DB directly and send finished
+HTML to the browser (e.g. `/admin`). Files starting with `"use client"` run in the **browser** and handle interactivity, such as
+form submits and button clicks (e.g. the sign-in form). Security checks always happen on the server. The UI only shows the result.
+
 ### Generated schema
 Better Auth knows which tables it needs, so `bun run auth:generate` writes them as a Drizzle schema (`auth.schema.ts`) and
 `bun run db:generate` turns that into a SQL migration. We regenerate instead of hand-editing, so the tables always match the library version.

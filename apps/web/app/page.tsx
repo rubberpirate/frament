@@ -1,3 +1,10 @@
+import Link from "next/link";
+
 export default function Home() {
-  return <main>Agent Foundation is running.</main>;
+  return (
+    <main>
+      <p>Agent Foundation is running.</p>
+      <Link href="/admin">Admin</Link>
+    </main>
+  );
 }

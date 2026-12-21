@@ -2,7 +2,8 @@
  * Stable error codes. Callers branch on `code`, never on message text, so messages can change freely.
  * New codes are added as the layers that raise them are built.
  */
-export type ErrorCode = "CONFIG_INVALID" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND";
+export type ErrorCode =
+  "CONFIG_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND";
 
 export class AppError extends Error {
   readonly code: ErrorCode;
