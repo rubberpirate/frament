@@ -1,0 +1,46 @@
+import { z } from "zod";
+import { AppError } from "../errors.ts";
+
+const postgresUrl = z
+  .url({
+    protocol: /^postgres(ql)?$/,
+    error: (issue) =>
+      issue.input === undefined ? "is required" : "must be a postgres:// or postgresql:// URL",
+  })
+  .describe("PostgreSQL connection string");
+
+export const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  APP_URL: z.url({ protocol: /^https?$/ }).default("http://localhost:3000"),
+  DATABASE_URL: postgresUrl,
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+/**
+ * Validates environment variables once at boot so misconfiguration fails fast with a clear message.
+ * The error lists variable names and problems only, never values, because values may be secrets.
+ */
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const result = EnvSchema.safeParse(source);
+  if (result.success) return result.data;
+
+  const problems = result.error.issues.map((issue) => ({
+    variable: issue.path.join(".") || "(root)",
+    problem: issue.message,
+  }));
+  const lines = problems.map((p) => `  - ${p.variable}: ${p.problem}`).join("\n");
+  throw new AppError("CONFIG_INVALID", `Invalid environment configuration:\n${lines}`, { details: problems });
+}
+
+/** Hides the password in a connection URL so it can be printed or logged. */
+export function redactUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.password) url.password = "***";
+    return url.toString();
+  } catch {
+    return "[unparseable url]";
+  }
+}

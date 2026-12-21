@@ -35,6 +35,21 @@ Note: we are on **TypeScript 7**, the natively compiled (Go) version of the comp
 A single, fast tool that does both **formatting** (consistent code style) and **linting** (catching suspicious code, such as `any`).
 It replaces the usual ESLint + Prettier pair. `bun run lint` checks the code, and `bun run format` fixes what it can automatically.
 
+### Environment variables, `.env` and `.env.example`
+Configuration that changes between machines (database address, API keys) lives in environment variables, not in code.
+Locally we keep them in a `.env` file, which Bun loads automatically and which is **never committed** because it holds secrets.
+`.env.example` is the committed template: it lists every variable with safe placeholder values, so a new developer runs `cp .env.example .env`.
+
+### Env validation ("fail fast")
+`loadEnv()` checks all variables with a Zod schema the moment the app starts. If something is missing or malformed, the app refuses to
+start and lists exactly which variables are wrong. That's much better than crashing ten minutes later in the middle of a request.
+The error lists variable *names* only, never their *values*, because those values may be secrets that would end up in logs.
+
+### Error taxonomy (`AppError` with stable codes)
+Every error we raise on purpose is an `AppError` with a fixed `code` such as `CONFIG_INVALID`. Code that handles errors checks the
+`code`, not the message text, so we can reword messages without breaking anything. Later, each code maps to an HTTP status and a
+user-friendly message (plan §8).
+
 ### Lockfile (`bun.lock`)
 Records the exact version of every installed dependency, so every machine (and CI) installs the same thing.
 It is committed to git. `bun install --frozen-lockfile` in CI fails if the lockfile is out of date.
