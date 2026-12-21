@@ -27,7 +27,7 @@ export const EnvSchema = z.object({
   TOKENROUTER_BASE_URL: z.url({ protocol: /^https?$/ }).default("https://api.tokenrouter.com/v1"),
   MODEL_CHAT_DEFAULT: z.string().default("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free"),
   MODEL_CHAT_FAST: z.string().default("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free"),
-  MODEL_EMBED_DEFAULT: z.string().default("tokenrouter:openai/text-embedding-3-small"),
+  MODEL_EMBED_DEFAULT: z.string().default("local:Xenova/bge-small-en-v1.5"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

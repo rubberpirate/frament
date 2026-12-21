@@ -1,6 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import type { EmbeddingModel, LanguageModel } from "ai";
+import type { LanguageModel } from "ai";
 import { AppError } from "../errors.ts";
+import { createLocalEmbedder, type Embedder } from "./embeddings.ts";
 
 export type ModelEnv = {
   TOKENROUTER_BASE_URL: string;
@@ -10,7 +11,7 @@ export type ModelEnv = {
   MODEL_EMBED_DEFAULT: string;
 };
 
-/** Providers we can serve. Each is an OpenAI-compatible endpoint; adding one is one more entry in `createModels`. */
+/** Chat providers we can serve. Each is an OpenAI-compatible endpoint; adding one is one more entry in `createModels`. */
 export const PROVIDERS = ["tokenrouter"] as const;
 
 export type Models = ReturnType<typeof createModels>;
@@ -29,6 +30,7 @@ export function createModels(env: ModelEnv) {
     baseURL: env.TOKENROUTER_BASE_URL,
     apiKey: env.TOKENROUTER_API_KEY,
   });
+  let embedder: Embedder | undefined;
   const aliases: Record<string, string> = {
     "chat-default": env.MODEL_CHAT_DEFAULT,
     "chat-fast": env.MODEL_CHAT_FAST,
@@ -55,8 +57,16 @@ export function createModels(env: ModelEnv) {
       const modelId = resolveChatId(id);
       return { modelId, model: tokenrouter.chat(resolve(modelId).model) };
     },
-    embedding(): EmbeddingModel {
-      return tokenrouter.embedding(resolve(env.MODEL_EMBED_DEFAULT).model);
+    embedder(): Embedder {
+      const parts = parseId(env.MODEL_EMBED_DEFAULT);
+      if (parts?.provider !== "local") {
+        throw new AppError(
+          "CONFIG_INVALID",
+          `MODEL_EMBED_DEFAULT must be "local:<model>", got "${env.MODEL_EMBED_DEFAULT}"`,
+        );
+      }
+      embedder ??= createLocalEmbedder(parts.model);
+      return embedder;
     },
   };
 }

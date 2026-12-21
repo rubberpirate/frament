@@ -16,7 +16,7 @@ describe("loadEnv", () => {
       APP_URL: "http://localhost:3000",
       MODEL_CHAT_DEFAULT: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
       MODEL_CHAT_FAST: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
-      MODEL_EMBED_DEFAULT: "tokenrouter:openai/text-embedding-3-small",
+      MODEL_EMBED_DEFAULT: "local:Xenova/bge-small-en-v1.5",
       TOKENROUTER_BASE_URL: "https://api.tokenrouter.com/v1",
       TOKENROUTER_API_KEY: undefined,
       ...valid,
