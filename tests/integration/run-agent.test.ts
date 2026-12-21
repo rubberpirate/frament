@@ -85,6 +85,7 @@ function start(model: MockLanguageModelV4, overrides: Partial<RunAgentInput> = {
     state: null,
     history: [],
     userText: "Is jane@acme.com a customer?",
+    knowledgeVersionIds: [],
     ...overrides,
   });
 }

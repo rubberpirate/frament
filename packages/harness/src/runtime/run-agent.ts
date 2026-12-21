@@ -19,6 +19,8 @@ export type RunAgentInput = {
   state: Record<string, unknown> | null;
   history: ModelMessage[];
   userText: string;
+  /** Document versions frozen into the agent version; the only knowledge its tools can search. */
+  knowledgeVersionIds: string[];
   abortSignal?: AbortSignal;
 };
 
@@ -52,7 +54,14 @@ export async function runAgent(input: RunAgentInput) {
   const abortSignal = input.abortSignal ? AbortSignal.any([timeout, input.abortSignal]) : timeout;
   const tools = buildToolSet(
     input.capabilities.tools,
-    { ctx, runId, conversationId: input.conversationId, channel, abortSignal },
+    {
+      ctx,
+      runId,
+      conversationId: input.conversationId,
+      channel,
+      abortSignal,
+      knowledge: { documentVersionIds: input.knowledgeVersionIds, topK: config.knowledge.topK },
+    },
     config.policies,
   );
 

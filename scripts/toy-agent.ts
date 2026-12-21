@@ -46,6 +46,7 @@ const run = await runAgent({
   state: null,
   history: [],
   userText: process.argv[2] ?? "Is Orbitly Trace up right now?",
+  knowledgeVersionIds: [],
 });
 
 for await (const chunk of run.result.textStream) process.stdout.write(chunk);

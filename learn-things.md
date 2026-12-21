@@ -210,3 +210,35 @@ audit rows we replace them with `[email]` / `[phone]`, so debugging data doesn't
 ### Mock language model
 `MockLanguageModelV4` from `ai/test` is a fake model that returns scripted responses (e.g. "call tool X, then say Yes"). Tests of the
 loop, limits, timeouts and persistence run in milliseconds, cost nothing, and are deterministic, with no network or API key needed.
+
+## Phase 3: Knowledge & retrieval
+
+### Embeddings
+An embedding is a list of numbers (here 384) that captures what a piece of text *means*. Texts with similar meaning get vectors that
+point in similar directions, so "can we keep our data in Europe?" finds the "Data residency" section even though it shares no words with it.
+We run a small open model (`bge-small-en-v1.5`) locally, so retrieval costs nothing and documents never leave the machine.
+
+### Chunking
+Models and search work best on small, focused passages, not whole files. We split each document at its headings (max ~1500 chars,
+with a one-paragraph overlap) and keep the heading path ("Pricing > Team plan") with each chunk. That path is used both for search and
+as the citation the user sees.
+
+### Hybrid search and RRF
+Vector search is good at meaning; keyword (full-text) search is good at exact terms like "SOC 2" or "SCIM". We run both and merge them
+with **Reciprocal Rank Fusion**: each result scores `1 / (60 + rank)` in each list, and the scores are added. RRF only needs ranks, not
+comparable scores, so it is a simple and robust way to combine two very different searches. A similarity floor drops results that only
+the vector side found and that aren't close enough, which is why off-topic questions return nothing.
+
+### Durable background jobs (pg-boss)
+Parsing and embedding a file takes seconds, too long for a web request. We put a job row in Postgres (pg-boss) and a separate worker
+process picks it up. Because the job is stored in the database, it survives crashes and restarts, and it is retried with backoff
+if it fails. A `singletonKey` prevents the same document version from being queued twice.
+
+### Dead-letter queue
+After its last retry, a failed job is moved to a `.dead` queue instead of vanishing. An operator can inspect why it failed and replay it,
+and one bad file can never block the rest of the queue.
+
+### Grounded answering and citations
+The `knowledge.search` tool only searches the document versions frozen into the published agent. The model picks the *query*, never the
+*scope*. Results come back numbered and fenced as untrusted text, and the grounded-answering skill tells the agent to cite them as `[n]`
+and to say "I don't know" when nothing relevant was found, instead of guessing.

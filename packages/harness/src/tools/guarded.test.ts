@@ -20,6 +20,7 @@ const tc = (ctx: RequestContext, abortSignal = new AbortController().signal): To
   conversationId: null,
   channel: "public",
   abortSignal,
+  knowledge: { documentVersionIds: [], topK: 6 },
 });
 
 const echo = defineTool({

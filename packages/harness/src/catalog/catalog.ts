@@ -11,6 +11,8 @@ export type ToolContext = {
   conversationId: string | null;
   channel: Channel;
   abortSignal: AbortSignal;
+  /** Frozen knowledge the agent version may read. Set by the harness from the version, never by the model. */
+  knowledge: { documentVersionIds: string[]; topK: number };
 };
 
 export type ToolDefinition<I = unknown, O = unknown> = {
