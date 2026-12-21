@@ -14,6 +14,9 @@ describe("loadEnv", () => {
       NODE_ENV: "development",
       LOG_LEVEL: "info",
       APP_URL: "http://localhost:3000",
+      MODEL_CHAT_DEFAULT: "openai:gpt-6.3-astra",
+      MODEL_CHAT_FAST: "openai:gpt-5.4-mini",
+      MODEL_EMBED_DEFAULT: "openai:text-embedding-3-small",
       ...valid,
     });
   });
@@ -29,6 +32,10 @@ describe("loadEnv", () => {
       expect(appError.message).toContain("DATABASE_URL: is required");
       expect(appError.message).toContain("LOG_LEVEL");
     }
+  });
+
+  test("treats an empty OPENAI_API_KEY (as copied from .env.example) as not set", () => {
+    expect(loadEnv({ ...valid, OPENAI_API_KEY: "" }).OPENAI_API_KEY).toBeUndefined();
   });
 
   test("rejects a master key that is not 32 bytes", () => {

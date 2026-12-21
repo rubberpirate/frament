@@ -19,6 +19,14 @@ export const EnvSchema = z.object({
       (v) => Buffer.from(v, "base64").length === 32,
       "must be 32 bytes, base64 (openssl rand -base64 32)",
     ),
+  // Optional so the app can boot without it; model calls then fail with a handled provider error.
+  OPENAI_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  MODEL_CHAT_DEFAULT: z.string().default("openai:gpt-6.3-astra"),
+  MODEL_CHAT_FAST: z.string().default("openai:gpt-5.4-mini"),
+  MODEL_EMBED_DEFAULT: z.string().default("openai:text-embedding-3-small"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

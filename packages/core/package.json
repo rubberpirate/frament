@@ -12,7 +12,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.142",
     "@better-auth/api-key": "1.7.31",
+    "ai": "^7.1.16",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
