@@ -2,11 +2,7 @@ import { z } from "zod";
 import { AppError } from "../errors.ts";
 
 const postgresUrl = z
-  .url({
-    protocol: /^postgres(ql)?$/,
-    error: (issue) =>
-      issue.input === undefined ? "is required" : "must be a postgres:// or postgresql:// URL",
-  })
+  .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// or postgresql:// URL" })
   .describe("PostgreSQL connection string");
 
 export const EnvSchema = z.object({
@@ -14,6 +10,9 @@ export const EnvSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   APP_URL: z.url({ protocol: /^https?$/ }).default("http://localhost:3000"),
   DATABASE_URL: postgresUrl,
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32, "must be at least 32 characters (generate: openssl rand -base64 32)"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -26,10 +25,10 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const result = EnvSchema.safeParse(source);
   if (result.success) return result.data;
 
-  const problems = result.error.issues.map((issue) => ({
-    variable: issue.path.join(".") || "(root)",
-    problem: issue.message,
-  }));
+  const problems = result.error.issues.map((issue) => {
+    const variable = issue.path.join(".") || "(root)";
+    return { variable, problem: source[variable] === undefined ? "is required" : issue.message };
+  });
   const lines = problems.map((p) => `  - ${p.variable}: ${p.problem}`).join("\n");
   throw new AppError("CONFIG_INVALID", `Invalid environment configuration:\n${lines}`, { details: problems });
 }

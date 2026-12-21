@@ -1,5 +1,6 @@
 // Application Core: reusable platform services. Must not import other workspace packages
 // and must not contain business logic (see AGENTS.md §2).
 export { type Env, EnvSchema, loadEnv, redactUrl } from "./config/env.ts";
-export { createDb, type Db, runMigrations } from "./data/db.ts";
+export { createDb, type Db } from "./data/db.ts";
 export { AppError, type ErrorCode, isAppError } from "./errors.ts";
+export { type Auth, createAuth, ORG_ROLES, type OrgRole } from "./identity/auth.ts";

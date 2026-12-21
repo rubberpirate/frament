@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { AppError } from "../errors.ts";
 import { loadEnv, redactUrl } from "./env.ts";
 
-const valid = { DATABASE_URL: "postgres://app:s3cret@localhost:5432/app" };
+const valid = {
+  DATABASE_URL: "postgres://app:s3cret@localhost:5432/app",
+  BETTER_AUTH_SECRET: "x".repeat(32),
+};
 
 describe("loadEnv", () => {
   test("applies defaults for optional variables", () => {
@@ -10,7 +13,7 @@ describe("loadEnv", () => {
       NODE_ENV: "development",
       LOG_LEVEL: "info",
       APP_URL: "http://localhost:3000",
-      DATABASE_URL: valid.DATABASE_URL,
+      ...valid,
     });
   });
 
@@ -28,14 +31,14 @@ describe("loadEnv", () => {
   });
 
   test("rejects non-postgres database URLs", () => {
-    expect(() => loadEnv({ DATABASE_URL: "mysql://localhost/app" })).toThrow(
+    expect(() => loadEnv({ ...valid, DATABASE_URL: "mysql://localhost/app" })).toThrow(
       "DATABASE_URL: must be a postgres:// or postgresql:// URL",
     );
   });
 
   test("never includes variable values in the error message", () => {
     const secret = "mysql://user:super-secret-password@localhost/app";
-    expect(() => loadEnv({ DATABASE_URL: secret })).toThrow(
+    expect(() => loadEnv({ ...valid, DATABASE_URL: secret })).toThrow(
       expect.objectContaining({ message: expect.not.stringContaining("super-secret-password") }),
     );
   });

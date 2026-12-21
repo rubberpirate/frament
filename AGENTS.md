@@ -14,6 +14,8 @@ These rules describe *how* to work. They are non-negotiable unless the user chan
 - Run tests with `bun test`.
 - **Never** use `npm`, `npx`, `yarn`, `pnpm` or `node` directly, and never create `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml`.
 - If a tool's docs only show `npx …` or `npm …`, translate it to the `bunx …` / `bun …` equivalent.
+- Exception (decided with the user): the Next.js web server runs on the **Node runtime** (no `--bun` flag), still launched via
+  `bun run`. Next.js 16 + Turbopack on the Bun runtime can't load server externals like `pg`. Everything else runs on Bun.
 
 ### 1.2 Commit on functional changes
 - Commit after each **functional change**: a function or small unit that was implemented, modified, deleted, or fixed
@@ -42,9 +44,12 @@ These rules describe *how* to work. They are non-negotiable unless the user chan
 - **Do not** substitute an alternative library or service, silently mock it, skip the step, or change the plan to avoid it.
 - Continue only after the user confirms it is installed or configured.
 
-### 1.4 Test checkpoints — the user tests everything manually
-- After finishing **each function or small unit of functionality that can be exercised** (an endpoint, a tool, a job, a page, a script),
-  stop and give the user a **TEST CHECKPOINT**:
+### 1.4 Test checkpoints — the user tests the main app functions manually
+- Manual checkpoints are only for **main app functions that users will use**: pages, user-facing API endpoints, the chat/agent
+  behavior, studio, admin actions, releases.
+- Internal units (schemas, migrations, repositories, helpers, harness internals, scripts) do **not** stop for a manual checkpoint:
+  cover them with automated tests, commit, and continue to the next unit.
+- When a user-facing function is done, stop and give the user a **TEST CHECKPOINT**:
   - what was built (one or two sentences),
   - exact steps to test it: commands, URLs, request bodies, credentials from the seed,
   - the expected result, including what a failure would look like.
@@ -104,4 +109,4 @@ These rules describe *how* to work. They are non-negotiable unless the user chan
 3. Build one function or unit. Explain new concepts (§1.5).
 4. Run `bun run lint`, `bun run typecheck` and the relevant `bun test`.
 5. **Commit** the functional change (§1.2).
-6. **TEST CHECKPOINT** → wait for the user (§1.4).
+6. User-facing function → **TEST CHECKPOINT** and wait for the user (§1.4). Internal unit → continue to the next unit.

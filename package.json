@@ -15,7 +15,8 @@
     "check:boundaries": "bun run scripts/check-boundaries.ts",
     "env:check": "bun run scripts/env-check.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "bun run scripts/db-migrate.ts"
+    "db:migrate": "bun run scripts/db-migrate.ts",
+    "auth:generate": "bunx auth@1.7.31 generate --config scripts/auth-cli.config.ts --output packages/core/src/identity/auth.schema.ts --yes"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

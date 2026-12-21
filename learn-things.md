@@ -100,6 +100,25 @@ Workflow: change a `*.schema.ts` file â†’ `bun run db:generate` writes the SQL â
 Opening a database connection is slow, so `pg.Pool` keeps a few connections open and lends them out per query.
 The app creates one pool at startup and reuses it. Scripts close it (`pool.end()`) when they're done so the process can exit.
 
+### Authentication vs authorization
+**Authentication** answers "who are you?" (sign in with email + password). **Authorization** answers "what are you allowed to do?"
+(an analyst can read leads but can't publish an agent). Better Auth does authentication. Authorization is our own `authorize()` function,
+so a single place decides permissions for users, visitors and API keys alike.
+
+### Session cookie
+After sign-in, Better Auth stores a random session token in the `session` table and sends it to the browser as an HTTP-only cookie.
+Each request carries the cookie, and the server looks the token up to know who you are. `BETTER_AUTH_SECRET` signs the cookie, so
+it can't be forged. That's why the secret must be long, random and never committed.
+
+### Organizations and roles (multi-tenancy)
+An **organization** is a tenant (a customer company). Users join orgs through the `member` table, which stores their **role** in that
+org: `owner`, `admin` or `analyst`. The same person could be an admin in one org and an analyst in another. Every piece of business data
+will carry an `org_id`, and the server only ever shows data from the org you're acting in.
+
+### Generated schema
+Better Auth knows which tables it needs, so `bun run auth:generate` writes them as a Drizzle schema (`auth.schema.ts`) and
+`bun run db:generate` turns that into a SQL migration. We regenerate instead of hand-editing, so the tables always match the library version.
+
 ### Lockfile (`bun.lock`)
 Records the exact version of every installed dependency, so every machine (and CI) installs the same thing.
 It is committed to git. `bun install --frozen-lockfile` in CI fails if the lockfile is out of date.

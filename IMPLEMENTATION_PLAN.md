@@ -770,4 +770,4 @@ monitoring "degraded" flag → Studio diff view polish. The release gate, evals,
 | Model provider | OpenAI (chat + embeddings). An API key is required |
 | Langfuse | Langfuse Cloud free tier during development; self-host profile is documented |
 | AI SDK version | Latest stable at the time of setup (pinned in `bun.lock`); verify API names against the current docs |
-| Next.js runtime | Run with Bun. If an incompatibility shows up, stop and decide together |
+| Next.js runtime | **Decided:** the web app runs on the **Node runtime with Turbopack**, launched through `bun` scripts. Next.js 16.5 on the Bun runtime with Turbopack can't load server externals such as `pg`. Bun remains the package manager, script runner, test runner and worker runtime |
