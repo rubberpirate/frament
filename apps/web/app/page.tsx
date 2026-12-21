@@ -1,22 +1,30 @@
 import Link from "next/link";
 import s from "./landing.module.css";
 
-const CUSTOMERS = ["Northwind", "Globex", "Initech", "Hooli", "Vandelay"];
+const STACK = ["Vercel AI SDK", "Postgres + pgvector", "Better Auth", "Langfuse", "Bun"];
 
-const PRODUCTS = [
+const PILLARS = [
   {
-    name: "Orbitly Monitor",
-    text: "Uptime and latency checks from 14 regions, with alerts that know about your deploys.",
+    name: "Agent Studio",
+    text: "Describe the agent you need. Studio drafts a validated config from approved tools, skills and knowledge only. It never writes code.",
   },
   {
-    name: "Orbitly Trace",
-    text: "Follow one request through every service and queue, down to the slow SQL query.",
+    name: "Guarded runtime",
+    text: "One harness runs every agent with step limits, timeouts and permission checks enforced in code, outside the model.",
   },
   {
-    name: "Orbitly Guard",
-    text: "Spot credential stuffing and abusive clients, then rate-limit them at the edge.",
+    name: "Evaluated releases",
+    text: "Each version is frozen, run against its eval cases and approved before it goes live. A bad release rolls back in one click.",
   },
 ];
+
+const RELEASE = [
+  { label: "Draft", state: "done" },
+  { label: "Candidate", state: "done" },
+  { label: "Evaluation · 21/22", state: "done" },
+  { label: "Approval", state: "current" },
+  { label: "Published", state: "todo" },
+] as const;
 
 export default function Home() {
   return (
@@ -24,59 +32,59 @@ export default function Home() {
       <section className={s.hero}>
         <header className={s.nav}>
           <Link href="/" className={s.logo}>
-            Orbitly
+            Agent Foundation
           </Link>
           <nav className={s.links} aria-label="Main">
-            <a href="#products">Products</a>
-            <a href="#assistant">Assistant</a>
+            <a href="#how">How it works</a>
+            <a href="#studio">Studio</a>
             <Link href="/admin">Admin</Link>
           </nav>
           <div className={s.navActions}>
             <Link href="/sign-in" className={`${s.btn} ${s.btnLight} ${s.btnSm}`}>
               Sign in
             </Link>
-            <a href="#assistant" className={`${s.btn} ${s.btnPrimary} ${s.btnSm}`}>
-              Talk to us
-            </a>
+            <Link href="/admin" className={`${s.btn} ${s.btnPrimary} ${s.btnSm}`}>
+              Open Studio
+            </Link>
           </div>
         </header>
 
         <div className={s.heroBody}>
-          <h1 className={s.title}>See every API call before your customers do.</h1>
+          <h1 className={s.title}>Describe an agent. Ship it with guardrails.</h1>
           <p className={s.lede}>
-            Orbitly monitors uptime, traces requests across services and blocks abusive traffic, all from one
-            place.
+            Build support, sales and internal knowledge agents from plain-language descriptions. Every version
+            is tested, approved and reversible.
           </p>
           <div className={s.ctas}>
-            <a href="#assistant" className={`${s.btn} ${s.btnPrimary}`}>
-              Ask the Orbitly assistant
-            </a>
-            <a href="#products" className={`${s.btn} ${s.btnLight}`}>
-              See the products
+            <Link href="/admin" className={`${s.btn} ${s.btnPrimary}`}>
+              Create an agent
+            </Link>
+            <a href="#how" className={`${s.btn} ${s.btnLight}`}>
+              See how it works
             </a>
           </div>
         </div>
 
         <div className={s.trust}>
           <p>
-            Trusted by 1,200+
+            Built on proven
             <br />
-            engineering teams.
+            open infrastructure.
           </p>
-          <ul aria-label="Customers">
-            {CUSTOMERS.map((c) => (
+          <ul aria-label="Technology">
+            {STACK.map((c) => (
               <li key={c}>{c}</li>
             ))}
           </ul>
         </div>
 
-        <AssistantPreview />
+        <StudioPreview />
       </section>
 
-      <section id="products" className={s.products}>
-        <h2>Three products, one timeline.</h2>
+      <section id="how" className={s.products}>
+        <h2>One runtime. Many agents. No new code per agent.</h2>
         <ol>
-          {PRODUCTS.map((p, i) => (
+          {PILLARS.map((p, i) => (
             <li key={p.name}>
               <span className={s.index}>0{i + 1}</span>
               <h3>{p.name}</h3>
@@ -84,67 +92,62 @@ export default function Home() {
             </li>
           ))}
         </ol>
+        <p className={s.demoNote}>
+          The demo agents serve <strong>Orbitly</strong>, a fictional API-observability startup: a support and
+          sales agent for its website, and an employee handbook agent, both running on the same runtime.
+        </p>
       </section>
 
       <footer className={s.footer}>
-        <span>© 2026 Orbitly, Inc. A fictional company for the agent harness demo.</span>
+        <span>Agent Foundation · Hooman Digital engineering assessment</span>
         <Link href="/admin">Admin console</Link>
       </footer>
     </div>
   );
 }
 
-/** Static preview of the support & sales agent. Phase 4 replaces it with the live chat. */
-function AssistantPreview() {
+/** Static preview of Agent Studio; the real Studio arrives in Phase 6. */
+function StudioPreview() {
   return (
-    <div id="assistant" className={s.preview}>
+    <div id="studio" className={s.preview}>
       <div className={s.window}>
         <div className={s.titlebar}>
-          <span>Orbitly assistant</span>
-          <span className={s.badge}>Published v3</span>
+          <span>Agent Studio · Orbitly Support</span>
+          <span className={s.badge}>Draft v4</span>
         </div>
         <div className={s.chat}>
-          <p className={s.user}>We&apos;re 40 engineers on Datadog. Can someone show me Orbitly Trace?</p>
+          <p className={s.user}>
+            Create a support agent that answers product questions and qualifies visitors who request a demo.
+          </p>
           <div className={s.agent}>
             <p>
-              Happy to set that up. Orbitly Trace follows a request through every service and queue, and the
-              Team plan covers up to 50 engineers <sup>[1]</sup>. Migrating from Datadog usually takes a day
-              with our importer <sup>[2]</sup>.
+              Here&apos;s a draft. It only uses approved tools, and lead capture requires the visitor&apos;s
+              consent.
             </p>
-            <p>Want me to book a demo? I&apos;ll need your work email and your consent to contact you.</p>
-            <div className={s.consent}>
-              <span>Share my details with Orbitly sales</span>
-              <span className={s.fakeBtn}>I agree</span>
-            </div>
+            <pre className={s.code}>
+              {`name: Orbitly Support
+audience: public
+model: chat-default
+knowledge: [orbitly-kb]
+skills: [grounded-answering, lead-qualification]
+tools: [knowledge.search, sales.save_lead, support.escalate]
+policies: { maxSteps: 5, requireCitations: true }`}
+            </pre>
           </div>
         </div>
-        <div className={s.composer}>Ask about pricing, setup or your account…</div>
+        <div className={s.composer}>Ask Studio to change instructions, tools or knowledge…</div>
       </div>
 
-      <aside className={s.trace} aria-label="Run trace">
-        <h3>Run trace</h3>
-        <dl>
-          <div>
-            <dt>Steps</dt>
-            <dd>2 of 5</dd>
-          </div>
-          <div>
-            <dt>Tool calls</dt>
-            <dd>knowledge.search</dd>
-          </div>
-          <div>
-            <dt>Sources</dt>
-            <dd>pricing.md, migrate-datadog.md</dd>
-          </div>
-          <div>
-            <dt>Latency</dt>
-            <dd>1.8 s</dd>
-          </div>
-          <div>
-            <dt>Intent</dt>
-            <dd>sales · demo request</dd>
-          </div>
-        </dl>
+      <aside className={s.trace} aria-label="Release v4">
+        <h3>Release v4</h3>
+        <ol className={s.steps}>
+          {RELEASE.map((r) => (
+            <li key={r.label} data-state={r.state}>
+              {r.label}
+            </li>
+          ))}
+        </ol>
+        <p className={s.failNote}>1 non-mandatory case failed: “unknown pricing tier”.</p>
       </aside>
     </div>
   );

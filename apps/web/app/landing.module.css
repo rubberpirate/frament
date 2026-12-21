@@ -266,6 +266,67 @@
   margin: 0 0 0.75rem;
   font-size: 0.8125rem;
 }
+.code {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 8px;
+  background: var(--ink-900);
+  color: oklch(0.92 0.01 250);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.steps li::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex: none;
+}
+.steps li[data-state="done"] {
+  color: var(--ink-900);
+}
+.steps li[data-state="done"]::before {
+  background: var(--success);
+  border-color: var(--success);
+}
+.steps li[data-state="current"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.failNote {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.demoNote {
+  margin: 2.5rem 0 0;
+  max-width: 40rem;
+  color: oklch(0.95 0.005 250 / 0.65);
+  line-height: 1.5;
+}
+.demoNote strong {
+  color: var(--paper);
+  font-weight: 500;
+}
 .trace dl {
   margin: 0;
   display: flex;

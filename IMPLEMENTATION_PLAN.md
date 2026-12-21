@@ -767,7 +767,7 @@ monitoring "degraded" flag → Studio diff view polish. The release gate, evals,
 
 | Decision | Default |
 |---|---|
-| Model provider | **Decided:** TokenRouter (`TOKENROUTER_BASE_URL`, `TOKENROUTER_API_KEY`), default chat model `deepseek/deepseek-v4.1-flash-1214-free`. It is slow (~10–20 s per step), so the default `turnTimeoutMs` is 90 s. Embeddings need paid balance on the account |
+| Model provider | **Decided:** TokenRouter (`TOKENROUTER_BASE_URL`, `TOKENROUTER_API_KEY`), default chat model `deepseek/deepseek-v4.1-flash-1214-free`. It is slow (~10–20 s per step), so the default `turnTimeoutMs` is 90 s. Embeddings run **locally** with `@huggingface/transformers` (Apache-2.0, approved), because TokenRouter has no free embedding model |
 | Langfuse | Langfuse Cloud free tier during development; self-host profile is documented |
 | AI SDK version | Latest stable at the time of setup (pinned in `bun.lock`); verify API names against the current docs |
 | Next.js runtime | **Decided:** the web app runs on the **Node runtime with Turbopack**, launched through `bun` scripts. Next.js 16.5 on the Bun runtime with Turbopack can't load server externals such as `pg`. Bun remains the package manager, script runner, test runner and worker runtime |

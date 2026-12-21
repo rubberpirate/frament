@@ -6,8 +6,8 @@ const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata = {
-  title: "Orbitly: API observability",
-  description: "Uptime, tracing and API security for engineering teams.",
+  title: "Agent Foundation",
+  description: "Describe an agent, test it, and publish it with guardrails.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
