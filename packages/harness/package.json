@@ -12,6 +12,7 @@
   "dependencies": {
     "@repo/core": "workspace:*",
     "ai": "^7.1.16",
+    "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   }
 }

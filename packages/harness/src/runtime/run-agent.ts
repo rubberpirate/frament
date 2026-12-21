@@ -1,0 +1,122 @@
+import { authorize, type Db, type RequestContext } from "@repo/core";
+import { APICallError, isStepCount, type LanguageModel, type ModelMessage, streamText } from "ai";
+import type { Channel, ResolvedCapabilities } from "../catalog/catalog.ts";
+import type { AgentConfig } from "../config/agent-config.ts";
+import { assembleContext } from "../context/assemble.ts";
+import { type RunEnd, runsRepo } from "../runs/runs.repo.ts";
+import type { RunStatus } from "../runs/runs.schema.ts";
+import { buildToolSet, type ToolOutcome } from "../tools/guarded.ts";
+
+export type RunAgentInput = {
+  db: Db;
+  ctx: RequestContext;
+  model: { modelId: string; model: LanguageModel };
+  config: AgentConfig;
+  capabilities: ResolvedCapabilities;
+  channel: Channel;
+  agentVersionId: string | null;
+  conversationId: string | null;
+  state: Record<string, unknown> | null;
+  history: ModelMessage[];
+  userText: string;
+  abortSignal?: AbortSignal;
+};
+
+/**
+ * Runs one agent turn with every limit enforced in code: step cap, tool budget, turn timeout and output
+ * tokens. The run and each tool call are persisted from SDK callbacks; `done` settles once the run row has
+ * its final status, so callers can stream `result` and still know when bookkeeping is finished.
+ */
+export async function runAgent(input: RunAgentInput) {
+  const { db, ctx, config, channel } = input;
+  authorize(ctx, config.audience === "public" ? "chat:public" : "chat:internal");
+
+  const { system, messages } = assembleContext({
+    config,
+    skills: input.capabilities.skills,
+    state: input.state,
+    history: input.history,
+    userText: input.userText,
+  });
+
+  const runs = runsRepo(db, ctx);
+  const startedAt = Date.now();
+  const runId = await runs.start({
+    agentVersionId: input.agentVersionId,
+    conversationId: input.conversationId,
+    channel,
+    modelId: input.model.modelId,
+  });
+
+  const timeout = AbortSignal.timeout(config.policies.turnTimeoutMs);
+  const abortSignal = input.abortSignal ? AbortSignal.any([timeout, input.abortSignal]) : timeout;
+  const tools = buildToolSet(
+    input.capabilities.tools,
+    { ctx, runId, conversationId: input.conversationId, channel, abortSignal },
+    config.policies,
+  );
+
+  let stepCount = 0;
+  let settle: { resolve: (s: RunStatus) => void; reject: (e: unknown) => void } | undefined;
+  const done = new Promise<RunStatus>((resolve, reject) => {
+    settle = { resolve, reject };
+  });
+  let finished = false;
+  const finish = async (end: RunEnd) => {
+    if (finished) return;
+    finished = true;
+    await runs.finish(runId, startedAt, end).then(() => settle?.resolve(end.status), settle?.reject);
+  };
+
+  const result = streamText({
+    model: input.model.model,
+    system,
+    messages,
+    tools,
+    temperature: config.model.temperature,
+    maxOutputTokens: config.model.maxOutputTokens,
+    stopWhen: isStepCount(config.policies.maxSteps),
+    abortSignal,
+    onStepEnd: async () => {
+      stepCount += 1;
+      await runs.heartbeat(runId, stepCount);
+    },
+    onToolExecutionEnd: async ({ toolCall, toolOutput, toolExecutionMs }) => {
+      const outcome: ToolOutcome =
+        toolOutput.type === "tool-result"
+          ? (toolOutput.output as ToolOutcome)
+          : { ok: false, error: { code: "TOOL_FAILED", message: "Tool failed" } };
+      await runs.recordToolCall(runId, {
+        toolCallId: toolCall.toolCallId,
+        toolName: toolCall.toolName,
+        input: toolCall.input,
+        output: outcome,
+        status: outcome.ok ? "ok" : "error",
+        errorCode: outcome.ok ? undefined : outcome.error.code,
+        durationMs: Math.round(toolExecutionMs),
+      });
+    },
+    onEnd: (event) =>
+      finish({
+        status: "succeeded",
+        stepCount: event.steps.length,
+        inputTokens: event.totalUsage.inputTokens,
+        outputTokens: event.totalUsage.outputTokens,
+        stoppedBy: event.stoppedBy,
+      }),
+    onError: ({ error }) =>
+      finish({
+        status: "failed",
+        stepCount,
+        errorCode: APICallError.isInstance(error) ? "PROVIDER_UNAVAILABLE" : "INTERNAL",
+      }),
+    onAbort: ({ steps }) =>
+      finish({
+        status: "aborted",
+        stepCount: steps.length,
+        errorCode: timeout.aborted ? "TIMEOUT" : "ABORTED",
+      }),
+  });
+
+  return { runId, result, done };
+}

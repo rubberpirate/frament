@@ -7,7 +7,9 @@
       "devDependencies": {
         "@biomejs/biome": "^2.6.11",
         "@repo/core": "workspace:*",
+        "@repo/harness": "workspace:*",
         "@types/bun": "^1.5.0",
+        "ai": "^7.1.16",
         "drizzle-kit": "^0.31.11",
         "drizzle-orm": "^0.45.4",
         "typescript": "^7.1.2",
@@ -62,6 +64,7 @@
       "dependencies": {
         "@repo/core": "workspace:*",
         "ai": "^7.1.16",
+        "drizzle-orm": "^0.45.4",
         "zod": "^4.6.7",
       },
     },
