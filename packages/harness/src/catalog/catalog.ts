@@ -22,7 +22,7 @@ export type ToolDefinition<I = unknown, O = unknown> = {
   /** Extra permission the caller needs beyond being allowed to chat (e.g. studio tools need agents:write). */
   requiredAction?: Action;
   timeoutMs?: number;
-  // Method syntax keeps definitions storable as ToolDefinition<unknown>; the runtime parses input with `input` first.
+  // Method syntax keeps definitions storable as ToolDefinition<unknown>; the AI SDK validates against `input` first.
   execute(input: I, tc: ToolContext): Promise<O>;
 };
 
