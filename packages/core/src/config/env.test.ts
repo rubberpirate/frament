@@ -17,6 +17,7 @@ describe("loadEnv", () => {
       MODEL_CHAT_DEFAULT: "openai:gpt-6.3-astra",
       MODEL_CHAT_FAST: "openai:gpt-5.4-mini",
       MODEL_EMBED_DEFAULT: "openai:text-embedding-3-small",
+      OPENAI_API_KEY: undefined,
       ...valid,
     });
   });
