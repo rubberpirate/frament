@@ -25,6 +25,9 @@ These rules describe *how* to work. They are non-negotiable unless the user chan
   - `<function> fixed -rp` — a bug or test failure fixed
 - Examples: `health live endpoint implemented -rp`, `lead upsert modified -rp`, `draft editor deleted -rp`, `org isolation fixed -rp`.
 - One functional change per commit. Keep messages small and in this user style — do not switch to Conventional Commits.
+- **Only code functions get commits.** Setup work (scaffolding, tooling/config files, Docker Compose, dependency installs, docs,
+  `learn-things.md`) never gets a commit of its own. It stays in the working tree and is staged together with the next code-function
+  commit that needs it.
 - Stage only the files that belong to that change. Never commit `.env`, secrets, or unrelated files.
 - **Do not run `git push`, `git tag`, `git rebase`, `git reset` or other history-rewriting commands.**
 - Read-only git commands (`git status`, `git diff`, `git log`) are allowed.

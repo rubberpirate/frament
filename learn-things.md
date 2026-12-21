@@ -66,6 +66,21 @@ Other services (and `docker compose up --wait`) wait for "healthy" instead of gu
 A Postgres extension that adds a `vector` column type and similarity search (e.g. cosine distance) with fast indexes (HNSW).
 It lets us store embeddings next to normal rows in the same database, so we don't need a separate vector database.
 
+### Next.js App Router
+Next.js maps folders under `apps/web/app/` to URLs. `page.tsx` renders a page and `layout.tsx` wraps pages with shared HTML.
+We use one Next.js app for everything users see (customer chat, admin, studio) plus our API, which keeps deployment to one container.
+We're on **Next.js 16.5**, which differs from older versions. Its own docs ship inside `node_modules/next/dist/docs/` and are the reference.
+
+### Route handler
+A `route.ts` file exports functions named after HTTP methods (`GET`, `POST`, …) that take a standard `Request` and return a `Response`.
+`app/api/health/live/route.ts` therefore answers `GET /api/health/live`. Our route handlers stay thin: they parse input, check access,
+call a service in a package, and return the result. No business logic lives in them.
+
+### Liveness vs readiness
+**Liveness** (`/api/health/live`) answers "is the process alive?" and checks nothing else. If it fails, the orchestrator restarts the container.
+**Readiness** (`/api/health/ready`, added later) answers "can I serve traffic right now?" by checking the DB and migrations.
+They're separate on purpose: if the DB goes down, restarting the web container wouldn't fix it, so liveness must not depend on the DB.
+
 ### Lockfile (`bun.lock`)
 Records the exact version of every installed dependency, so every machine (and CI) installs the same thing.
 It is committed to git. `bun install --frozen-lockfile` in CI fails if the lockfile is out of date.
