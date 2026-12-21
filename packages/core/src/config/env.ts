@@ -28,6 +28,7 @@ export const EnvSchema = z.object({
   MODEL_CHAT_DEFAULT: z.string().default("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free"),
   MODEL_CHAT_FAST: z.string().default("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free"),
   MODEL_EMBED_DEFAULT: z.string().default("local:Xenova/bge-small-en-v1.5"),
+  BLOB_DIR: z.string().min(1).default("./data/blobs"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
