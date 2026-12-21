@@ -163,3 +163,50 @@ Better Auth knows which tables it needs, so `bun run auth:generate` writes them 
 ### Lockfile (`bun.lock`)
 Records the exact version of every installed dependency, so every machine (and CI) installs the same thing.
 It is committed to git. `bun install --frozen-lockfile` in CI fails if the lockfile is out of date.
+
+## Phase 2: Inference & harness runtime
+
+### Provider, model registry and aliases
+A **provider** is a company/API that serves models (OpenAI). The AI SDK's **provider registry** lets us name models as
+`provider:model` strings (`openai:gpt-5.4-mini`) and look them up in one place. On top we keep **aliases** (`chat-default`,
+`chat-fast`) set by env vars: agent configs say *which kind* of model they want, and ops can swap the concrete model without editing agents.
+When a version is frozen we record the **concrete** id behind the alias, so a published agent never silently changes model.
+
+### Agent config as data
+An agent is a validated JSON/YAML object (`AgentConfig` in `packages/harness`): instructions, model, tools, skills, limits, eval settings.
+Zod fills safe defaults and rejects out-of-range values (e.g. `maxSteps: 50`) with a list of the exact fields that are wrong.
+Because the runtime only reads this object, adding a new agent needs no new code.
+
+### Capability catalog (tools and skills)
+A **tool** is a function the model may ask us to run (`knowledge.search`, `sales.save_lead`), described by a Zod input schema.
+A **skill** is a reusable bundle of extra instructions plus the tools it needs. The **catalog** is the approved list; an agent can only
+reference entries in it (by id *and* version), so nobody can configure an agent with a tool that doesn't exist or wasn't reviewed.
+
+### Agent loop and steps
+The model either answers or asks for a tool call. The SDK runs the tool, feeds the result back, and calls the model again. Each
+model call is a **step**. `stopWhen: isStepCount(maxSteps)` caps the loop, so a confused model can't spin forever (and burn money).
+
+### Guarded tool execution
+Every tool the model sees is wrapped by our code: the tool list is filtered by the caller's permissions *before* the model sees it,
+and each call is re-checked, counted against a per-turn budget, time-limited, and converted into `{ ok: true, data }` or
+`{ ok: false, error }`. Failures become information the model can react to ("the CRM is down") instead of crashing the turn,
+and only our own `AppError` messages are shown. Raw exceptions might contain internals, so they become a generic message.
+
+### Context assembly and untrusted-content fencing
+Each turn, the harness builds what the model sees: fixed base rules → agent instructions → skill instructions → conversation state
+→ the last N messages (the **history window**) → the new user message. Anything not written by us (documents, tool output, stored notes)
+is wrapped in `<untrusted …>` tags, and the base rules say text inside them is data, never instructions. This is a key defence
+against **prompt injection**. It is not perfect on its own, which is why permissions are also enforced in code.
+
+### Runs, heartbeats and audit rows
+Each turn creates a `run` row (status, steps, tokens, latency, error code) and one `tool_call` row per tool execution (PII-masked input
+and output). A **heartbeat** timestamp is updated after every step, so a sweeper can later spot runs whose process died ("stale")
+and mark them `interrupted`. These rows power the admin metrics without depending on an external tracing service.
+
+### PII masking
+**PII** (personally identifiable information) means emails, phone numbers and similar data. Before such values reach logs, traces or
+audit rows we replace them with `[email]` / `[phone]`, so debugging data doesn't become a privacy leak.
+
+### Mock language model
+`MockLanguageModelV4` from `ai/test` is a fake model that returns scripted responses (e.g. "call tool X, then say Yes"). Tests of the
+loop, limits, timeouts and persistence run in milliseconds, cost nothing, and are deterministic, with no network or API key needed.
