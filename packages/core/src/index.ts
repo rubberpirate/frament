@@ -17,4 +17,5 @@ export {
 export { resolvePrincipal } from "./identity/principal.ts";
 export { createModels, type ModelEnv, type Models, PROVIDERS } from "./inference/models.ts";
 export { decrypt, type Encrypted, encrypt, importMasterKey } from "./security/crypto.ts";
+export { maskPii } from "./security/mask.ts";
 export { secretsRepo } from "./security/secrets.repo.ts";
