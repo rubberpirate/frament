@@ -1,3 +1,4 @@
+import { can } from "@repo/core";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getAdminSession } from "@/lib/session";
@@ -11,6 +12,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <strong>{orgName}</strong>
         <nav>
           <Link href="/admin">Overview</Link>
+          {can({ principal, requestId: "nav" }, "agents:write") && <Link href="/admin/studio">Studio</Link>}
           <Link href="/admin/settings">Settings</Link>
         </nav>
         <span>

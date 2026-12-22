@@ -1,6 +1,7 @@
 import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
 import { convertToModelMessages, type LanguageModel, toUIMessageStream, type UIMessage } from "ai";
 import { agentsRepo } from "../agents/agents.repo.ts";
+import { type FreezeDeps, freezeAgentConfig } from "../agents/freeze.ts";
 import type { Catalog, Channel } from "../catalog/catalog.ts";
 import { conversationsRepo } from "../conversations/conversations.repo.ts";
 import type { RunStatus } from "../runs/runs.schema.ts";
@@ -12,8 +13,14 @@ export type ChatTurnInput = {
   catalog: Catalog;
   chatModel: (modelId: string) => { modelId: string; model: LanguageModel };
   agentId: string;
-  /** A specific frozen version (evaluation, playground). Omitted = the live version, as for all customer traffic. */
+  /** A specific frozen version (evaluation). Omitted = the live version, as for all customer traffic. */
   versionId?: string;
+  /**
+   * Run the agent's current draft instead of a published version (Studio and playground). Drafts are never
+   * what customer traffic reads, and the run is not tied to a version row.
+   */
+  draft?: boolean;
+  freeze?: FreezeDeps;
   channel: Channel;
   conversationId: string;
   message: { id: string; text: string };
@@ -28,12 +35,37 @@ export type ChatTurnInput = {
  * idempotency point: resending the same message id is a CONFLICT and starts no second run. The stream is
  * consumed server-side, so the run and the assistant message are saved even if the client disconnects.
  */
+async function loadDraft(agents: ReturnType<typeof agentsRepo>, input: ChatTurnInput) {
+  if (!input.freeze) throw new AppError("CONFIG_INVALID", "Running a draft needs freeze dependencies");
+  const draft = await agents.getDraft(input.agentId);
+  const frozen = await freezeAgentConfig(draft.config, input.freeze);
+  return {
+    agent: {
+      id: draft.id,
+      orgId: input.ctx.principal.orgId,
+      slug: draft.slug,
+      name: draft.config.name,
+      audience: draft.config.audience,
+    },
+    version: {
+      id: null,
+      number: 0,
+      configHash: frozen.configHash,
+      config: frozen.config,
+      resolved: frozen.resolved,
+    },
+  };
+}
+
 export async function chatTurn(input: ChatTurnInput) {
   const { db, ctx, conversationId, message } = input;
   const agents = agentsRepo(db, ctx);
-  const { agent, version } = input.versionId
-    ? await agents.getVersion(input.agentId, input.versionId)
-    : await agents.getActive(input.agentId);
+  const loaded = input.draft
+    ? await loadDraft(agents, input)
+    : input.versionId
+      ? await agents.getVersion(input.agentId, input.versionId)
+      : await agents.getActive(input.agentId);
+  const { agent, version } = loaded;
   authorize(ctx, agent.audience === "public" ? "chat:public" : "chat:internal");
   if (message.text.length > version.config.policies.maxInputChars) {
     throw new AppError(

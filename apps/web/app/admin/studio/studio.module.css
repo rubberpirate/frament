@@ -1,0 +1,50 @@
+.layout {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.layout ul {
+  list-style: none;
+  padding: 0;
+}
+.layout li button,
+.layout aside > button {
+  width: 100%;
+  text-align: left;
+  margin: 0.25rem 0;
+}
+.chat ol {
+  list-style: none;
+  padding: 0;
+  min-height: 12rem;
+  max-height: 28rem;
+  overflow: auto;
+}
+.chat li {
+  margin: 0.4rem 0;
+  white-space: pre-wrap;
+}
+.chat li[data-role="user"] {
+  text-align: right;
+}
+.chat form {
+  display: flex;
+  gap: 0.5rem;
+}
+.chat input {
+  flex: 1;
+}
+.config {
+  max-height: 22rem;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

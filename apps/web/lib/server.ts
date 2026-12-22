@@ -1,5 +1,14 @@
 import { createCapabilityCatalog, defineSummarizeJob } from "@repo/capabilities";
-import { createAuth, createDb, createJobQueue, createModels, loadEnv, retrieve } from "@repo/core";
+import {
+  createAuth,
+  createDb,
+  createFsBlobStore,
+  createJobQueue,
+  createModels,
+  knowledgeRepo,
+  loadEnv,
+  retrieve,
+} from "@repo/core";
 
 function init() {
   const env = loadEnv();
@@ -22,5 +31,12 @@ export const server = {
   catalog: createCapabilityCatalog({
     db: infra.db,
     search: (ctx, input) => retrieve(infra.db, ctx, embedder, input),
+    studio: {
+      collections: (ctx) =>
+        knowledgeRepo(
+          { db: infra.db, blobs: createFsBlobStore(infra.env.BLOB_DIR), embedder },
+          ctx,
+        ).listCollections(),
+    },
   }),
 };

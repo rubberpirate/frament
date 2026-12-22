@@ -23,7 +23,11 @@ const ctx = await orbitlyAdmin(db, "agents-seed");
 
 const kb = knowledgeRepo({ db, blobs: createFsBlobStore(env.BLOB_DIR), embedder }, ctx);
 const deps = {
-  catalog: createCapabilityCatalog({ db, search: (c, input) => retrieve(db, c, embedder, input) }),
+  catalog: createCapabilityCatalog({
+    db,
+    search: (c, input) => retrieve(db, c, embedder, input),
+    studio: { collections: () => kb.listCollections() },
+  }),
   resolveModelId: models.resolveChatId,
   readyVersionIds: async (slugs: string[]) => kb.readyVersionIds(await kb.collectionIdsBySlug(slugs)),
 };

@@ -1,4 +1,4 @@
-import { AppError, authorize, type Db } from "@repo/core";
+import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
 import {
   AgentConfig,
   agentsRepo,
@@ -14,7 +14,7 @@ export type StudioDeps = {
   db: Db;
   catalog: Catalog;
   /** The org's knowledge collections, offered to the builder as the only valid `knowledge.collectionIds`. */
-  collections: () => Promise<{ slug: string; name: string }[]>;
+  collections: (ctx: RequestContext) => Promise<{ slug: string; name: string }[]>;
 };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,48}$/;
@@ -90,7 +90,7 @@ export function studioTools(deps: StudioDeps) {
     input: z.object({}),
     sideEffect: "none",
     requiredAction: "agents:write",
-    async execute() {
+    async execute(_, tc) {
       // The builder's own tools are not offered: customer agents must never be able to edit agents.
       const offered = (id: string) => !id.startsWith("studio.");
       return {
@@ -105,7 +105,7 @@ export function studioTools(deps: StudioDeps) {
             description: s.description,
             addsTools: s.tools.map((t) => t.id),
           })),
-        collections: await deps.collections(),
+        collections: await deps.collections(tc.ctx),
         modelAliases: ["chat-default", "chat-fast"],
       };
     },
@@ -144,7 +144,10 @@ export function studioTools(deps: StudioDeps) {
       if ((await agents.list()).some((a) => a.slug === slug)) {
         throw new AppError("CONFLICT", `An agent with slug "${slug}" already exists`);
       }
-      const config = await checked(applyPatch({ ...STARTER, name: slug, audience: "internal" }, patch));
+      const config = await checked(
+        tc.ctx,
+        applyPatch({ ...STARTER, name: slug, audience: "internal" }, patch),
+      );
       const agentId = await agents.saveDraft(slug, config);
       await conversationsRepo(db, tc.ctx).patchState(tc.conversationId, { studioAgentId: agentId });
       return { created: true, slug, config };
@@ -168,21 +171,21 @@ export function studioTools(deps: StudioDeps) {
       if (!agentId) throw new AppError("CONFLICT", "No agent is open. Create one with studio.create_agent.");
       const agents = agentsRepo(db, tc.ctx);
       const draft = await agents.getDraft(agentId);
-      const config = await checked(applyPatch(draft.config, patch));
+      const config = await checked(tc.ctx, applyPatch(draft.config, patch));
       await agents.saveDraft(draft.slug, config);
       return { saved: true, revision: draft.revision + 1, reason, config };
     },
   });
 
   /** Full validation before saving: schema, catalog membership, known collections, and no Studio tools. */
-  async function checked(input: Record<string, unknown>) {
+  async function checked(ctx: RequestContext, input: Record<string, unknown>) {
     const config = parseAgentConfig(input);
     catalog.resolve(config);
     const studio = [...config.tools, ...config.skills].filter((r) => r.id.startsWith("studio."));
     if (studio.length > 0) {
       throw new AppError("VALIDATION_FAILED", "Studio capabilities are reserved for the Studio builder");
     }
-    const known = new Set((await deps.collections()).map((c) => c.slug));
+    const known = new Set((await deps.collections(ctx)).map((c) => c.slug));
     const unknown = config.knowledge.collectionIds.filter((s) => !known.has(s));
     if (unknown.length > 0) {
       throw new AppError("VALIDATION_FAILED", `Unknown knowledge collection: ${unknown.join(", ")}`);
