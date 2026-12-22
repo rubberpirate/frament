@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { isAppError } from "@repo/core";
 import { agentsRepo, createCatalog, findAgentBySlugs, freezeAgentConfig } from "@repo/harness";
-import { adminCtx, createTestOrgs, db } from "./helpers.ts";
+import { adminCtx, createTestOrgs, db, publishForTest } from "./helpers.ts";
 
 const orgs = await createTestOrgs(2);
 const [orgA = "", orgB = ""] = orgs.ids;
 const deps = {
   catalog: createCatalog({ tools: [], skills: [] }),
-  resolveModelId: () => "tokenrouter:test/model",
+  resolveModelId: () => "groq:test/model",
   readyVersionIds: async () => [],
 };
 const draft = (instructions: string) => ({
@@ -18,49 +18,37 @@ const draft = (instructions: string) => ({
 });
 
 let agentId = "";
-let v1 = "";
-let v2 = "";
 
 beforeAll(async () => {
   const repo = agentsRepo(db, adminCtx(orgA));
   agentId = await repo.saveDraft("support", draft("Version one."));
-  v1 = (await repo.createVersion(agentId, await freezeAgentConfig(draft("Version one."), deps))).id;
-  v2 = (await repo.createVersion(agentId, await freezeAgentConfig(draft("Version two."), deps))).id;
+  await publishForTest(adminCtx(orgA), agentId, await freezeAgentConfig(draft("Version one."), deps));
 });
 afterAll(() => orgs.cleanup());
 
 describe("agents repo", () => {
   test("numbers versions per agent", async () => {
     const repo = agentsRepo(db, adminCtx(orgA));
-    const v3 = await repo.createVersion(agentId, await freezeAgentConfig(draft("Three."), deps));
-    expect(v3.number).toBe(3);
+    const v2 = await repo.createVersion(agentId, await freezeAgentConfig(draft("Two."), deps));
+    expect(v2.number).toBe(2);
   });
 
-  test("activation swaps the pointer and remembers the previous version", async () => {
-    const repo = agentsRepo(db, adminCtx(orgA));
-    await repo.activate(agentId, v1);
-    await repo.activate(agentId, v2);
-    const active = await repo.getActive(agentId);
-    expect(active.version.id).toBe(v2);
-    expect(active.version.config.instructions).toBe("Version two.");
-    expect(active.version.resolved.modelId).toBe("tokenrouter:test/model");
-  });
-
-  test("editing the draft does not change what live traffic reads", async () => {
+  test("live traffic reads the frozen version, not the draft", async () => {
     const repo = agentsRepo(db, adminCtx(orgA));
     await repo.saveDraft("support", draft("Unpublished edit."));
-    expect((await repo.getActive(agentId)).version.config.instructions).toBe("Version two.");
+    const active = await repo.getActive(agentId);
+    expect(active.version.config.instructions).toBe("Version one.");
+    expect(active.version.resolved.modelId).toBe("groq:test/model");
   });
 
-  test("another org cannot read or activate the agent (404)", async () => {
-    const other = agentsRepo(db, adminCtx(orgB));
-    for (const attempt of [() => other.getActive(agentId), () => other.activate(agentId, v1)]) {
-      const error = await attempt().catch((e: unknown) => e);
-      expect(isAppError(error) && error.code).toBe("NOT_FOUND");
-    }
+  test("another org cannot read the agent (404)", async () => {
+    const error = await agentsRepo(db, adminCtx(orgB))
+      .getActive(agentId)
+      .catch((e: unknown) => e);
+    expect(isAppError(error) && error.code).toBe("NOT_FOUND");
   });
 
-  test("an analyst cannot change agents or releases", async () => {
+  test("an analyst cannot change agents", async () => {
     const analyst = agentsRepo(db, {
       principal: { kind: "user", userId: "u", orgId: orgA, role: "analyst" },
       requestId: "t",

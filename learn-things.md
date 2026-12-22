@@ -279,3 +279,19 @@ more and include the validation error ("repair"). If that also fails, we store a
 ### Rate limiting
 Each visitor (and IP) may send 20 chat messages per minute. Model calls cost money and time, so a script can't drain the budget.
 It's an in-memory counter, which is fine for one server; several servers would share a Postgres or Redis counter instead.
+
+## Phase 5 — Releases & evaluations
+
+### Release lifecycle (state machine)
+A version moves through fixed states: `candidate → evaluating → eval_passed | eval_failed → approved → published → rolled_back`.
+Each step is a guarded transition on the server: it locks the version row, checks the current state and refuses anything else with
+`CONFLICT`. So "publish" on an unevaluated or failed version is impossible no matter what the UI or CLI sends. `publish()` also
+re-reads the latest eval run instead of trusting the status, so a hand-edited row can't skip the gate.
+
+### Deployment pointer & rollback
+Live traffic doesn't look for "the newest version"; it follows one row per agent, `deployment.active_version_id`. Publishing and
+rolling back just swap that pointer inside a transaction (keeping `previous_version_id`), so a rollback is instant and needs no rebuild.
+
+### Audit trail
+Every lifecycle step writes an append-only `release_event` row: what happened, to which version, and who did it (`user:<id>`).
+That answers "who published this and when?" and is how reviewers can see that approval was a recorded human decision.

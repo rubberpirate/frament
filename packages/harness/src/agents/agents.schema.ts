@@ -8,6 +8,7 @@ export const VERSION_STATUSES = [
   "eval_passed",
   "approved",
   "published",
+  "rolled_back",
 ] as const;
 export type VersionStatus = (typeof VERSION_STATUSES)[number];
 

@@ -1,5 +1,6 @@
 import { createDb, loadEnv, type Principal, type RequestContext } from "@repo/core";
 import { organization } from "@repo/core/schema";
+import { type FrozenVersion, releasesRepo } from "@repo/harness";
 import { inArray } from "drizzle-orm";
 
 export const env = loadEnv();
@@ -16,6 +17,17 @@ export async function createTestOrgs(count: number) {
       await db.delete(organization).where(inArray(organization.id, ids));
     },
   };
+}
+
+/** Takes a frozen config through the full release gate with a passing eval, as a test fixture. */
+export async function publishForTest(ctx: RequestContext, agentId: string, frozen: FrozenVersion) {
+  const releases = releasesRepo(db, ctx);
+  const version = await releases.createCandidate(agentId, frozen);
+  const run = await releases.startEval(version.id);
+  await releases.finishEval(run, { total: 1, passed: 1, mandatoryFailed: 0, report: [] });
+  await releases.approve(version.id);
+  await releases.publish(version.id);
+  return version;
 }
 
 export function adminCtx(orgId: string): RequestContext {

@@ -11,7 +11,7 @@ import {
 } from "@repo/harness";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { adminCtx, createTestOrgs, db } from "./helpers.ts";
+import { adminCtx, createTestOrgs, db, publishForTest } from "./helpers.ts";
 
 const orgs = await createTestOrgs(1);
 const orgId = orgs.ids[0] ?? "";
@@ -48,7 +48,7 @@ beforeAll(async () => {
     resolveModelId: (id) => id,
     readyVersionIds: async () => [],
   });
-  await repo.activate(agentId, (await repo.createVersion(agentId, frozen)).id);
+  await publishForTest(adminCtx(orgId), agentId, frozen);
 });
 afterAll(() => orgs.cleanup());
 

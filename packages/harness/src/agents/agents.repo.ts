@@ -1,6 +1,6 @@
 import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
 import { organization } from "@repo/core/schema";
-import { and, eq, max } from "drizzle-orm";
+import { and, desc, eq, max } from "drizzle-orm";
 import { type AgentConfig, parseAgentConfig } from "../config/agent-config.ts";
 import { agent, agentVersion, deployment } from "./agents.schema.ts";
 import { type FrozenVersion, ResolvedVersion } from "./freeze.ts";
@@ -70,43 +70,22 @@ export function agentsRepo(db: Db, ctx: RequestContext) {
       });
     },
 
-    /**
-     * Points live traffic at a version in one transaction, keeping the previous one for rollback.
-     * The release gate (approved + evals passed) is enforced by the caller in Phase 5's publish service.
-     */
-    async activate(agentId: string, versionId: string): Promise<void> {
-      authorize(ctx, "releases:manage");
-      await db.transaction(async (tx) => {
-        const [version] = await tx
-          .select({ id: agentVersion.id })
-          .from(agentVersion)
-          .where(
-            and(
-              eq(agentVersion.id, versionId),
-              eq(agentVersion.agentId, agentId),
-              eq(agentVersion.orgId, orgId),
-            ),
-          );
-        if (!version) throw new AppError("NOT_FOUND", "Agent version not found");
-        const [current] = await tx
-          .select({ active: deployment.activeVersionId })
-          .from(deployment)
-          .where(eq(deployment.agentId, agentId))
-          .for("update");
-        if (current?.active === versionId) return;
-        await tx.update(agentVersion).set({ status: "published" }).where(eq(agentVersion.id, versionId));
-        await tx
-          .insert(deployment)
-          .values({ agentId, orgId, activeVersionId: versionId })
-          .onConflictDoUpdate({
-            target: deployment.agentId,
-            set: {
-              activeVersionId: versionId,
-              previousVersionId: current?.active ?? null,
-              updatedAt: new Date(),
-            },
-          });
-      });
+    /** Versions newest first, with the one live traffic currently uses marked. */
+    async versions(agentId: string) {
+      const rows = await db
+        .select({
+          id: agentVersion.id,
+          number: agentVersion.number,
+          status: agentVersion.status,
+          configHash: agentVersion.configHash,
+          createdAt: agentVersion.createdAt,
+          live: deployment.activeVersionId,
+        })
+        .from(agentVersion)
+        .leftJoin(deployment, eq(deployment.activeVersionId, agentVersion.id))
+        .where(and(eq(agentVersion.agentId, agentId), eq(agentVersion.orgId, orgId)))
+        .orderBy(desc(agentVersion.number));
+      return rows.map(({ live, ...v }) => ({ ...v, live: live !== null }));
     },
 
     /** The frozen version live traffic uses. Drafts are never returned here. */

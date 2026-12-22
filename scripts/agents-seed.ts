@@ -1,6 +1,6 @@
-// Loads agents/*/agent.yaml into the seeded Orbitly org: saves the draft, freezes it and makes it live.
-// Bootstrap only: Phase 5's release flow (evals + approval) replaces the direct activation below.
-// Idempotent: an unchanged config (same hash as the live version) is skipped.
+// Loads agents/*/agent.yaml into the seeded Orbitly org: saves the draft and freezes it as a release candidate.
+// Nothing goes live here; candidates are evaluated, approved and published with `bun run release`.
+// Idempotent: a config identical to the latest version (same hash) is skipped.
 import path from "node:path";
 import { createCapabilityCatalog } from "@repo/capabilities";
 import {
@@ -10,29 +10,16 @@ import {
   createModels,
   knowledgeRepo,
   loadEnv,
-  type RequestContext,
   retrieve,
 } from "@repo/core";
-import { member, organization, user } from "@repo/core/schema";
-import { agentsRepo, freezeAgentConfig } from "@repo/harness";
-import { and, eq } from "drizzle-orm";
+import { agentsRepo, freezeAgentConfig, releasesRepo } from "@repo/harness";
+import { orbitlyAdmin } from "./admin-context.ts";
 
 const env = loadEnv();
 const { db, pool } = createDb(env.DATABASE_URL);
 const models = createModels(env);
 const embedder = models.embedder();
-
-const [owner] = await db
-  .select({ orgId: organization.id, userId: user.id })
-  .from(member)
-  .innerJoin(organization, eq(organization.id, member.organizationId))
-  .innerJoin(user, eq(user.id, member.userId))
-  .where(and(eq(organization.slug, "orbitly"), eq(user.email, "admin@orbitly.test")));
-if (!owner) throw new Error("Orbitly admin not found; run `bun run seed` first");
-const ctx: RequestContext = {
-  principal: { kind: "user", userId: owner.userId, orgId: owner.orgId, role: "owner" },
-  requestId: "agents-seed",
-};
+const ctx = await orbitlyAdmin(db, "agents-seed");
 
 const kb = knowledgeRepo({ db, blobs: createFsBlobStore(env.BLOB_DIR), embedder }, ctx);
 const deps = {
@@ -55,16 +42,15 @@ for await (const file of new Bun.Glob("*/agent.yaml").scan(root)) {
     ) {
       throw new Error("no ready knowledge yet; run `bun run kb:seed` and the worker first");
     }
-    const active = await agents.getActive(agentId).catch(() => null);
-    if (active?.version.configHash === frozen.configHash) {
-      console.log(`${slug}: unchanged (v${active.version.number} live)`);
+    const [latest] = await agents.versions(agentId);
+    if (latest?.configHash === frozen.configHash) {
+      console.log(`${slug}: unchanged (v${latest.number} is ${latest.status}${latest.live ? ", live" : ""})`);
       continue;
     }
-    const version = await agents.createVersion(agentId, frozen);
-    await agents.activate(agentId, version.id);
+    const version = await releasesRepo(db, ctx).createCandidate(agentId, frozen);
     console.log(
-      `${slug}: v${version.number} live (${frozen.resolved.modelId}, ${frozen.resolved.tools.length} tools, ` +
-        `${frozen.resolved.knowledgeVersionIds.length} documents) → /c/orbitly/${slug}`,
+      `${slug}: candidate v${version.number} (${frozen.resolved.modelId}, ${frozen.resolved.tools.length} tools, ` +
+        `${frozen.resolved.knowledgeVersionIds.length} documents). Next: bun run release ${slug} status`,
     );
   } catch (error) {
     const details = error instanceof AppError ? JSON.stringify(error.details ?? "") : "";

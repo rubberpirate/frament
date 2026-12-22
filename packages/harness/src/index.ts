@@ -25,6 +25,8 @@ export {
 export { AgentConfig, type AgentConfigInput, parseAgentConfig } from "./config/agent-config.ts";
 export { type AssembleInput, assembleContext, fenceUntrusted } from "./context/assemble.ts";
 export { conversationsRepo, type StoredMessage } from "./conversations/conversations.repo.ts";
+export { EVAL_RUN_STATUSES, RELEASE_ACTIONS, type ReleaseAction } from "./releases/releases.schema.ts";
+export { type EvalOutcome, evalPassed, releasesRepo } from "./releases/releases.ts";
 export { runsRepo } from "./runs/runs.repo.ts";
 export { RUN_STATUSES, type RunStatus } from "./runs/runs.schema.ts";
 export { type ChatTurnInput, chatTurn } from "./runtime/chat-turn.ts";
