@@ -7,12 +7,20 @@ function init() {
   const auth = createAuth({ db, secret: env.BETTER_AUTH_SECRET, baseURL: env.APP_URL });
   const models = createModels(env);
   const embedder = models.embedder();
-  const catalog = createCapabilityCatalog({ db, search: (ctx, input) => retrieve(db, ctx, embedder, input) });
   const queue = createJobQueue(env.DATABASE_URL);
-  return { env, db, pool, auth, models, catalog, jobs: { summarize: defineSummarizeJob(queue) } };
+  return { env, db, pool, auth, models, embedder, jobs: { summarize: defineSummarizeJob(queue) } };
 }
 
 // Next dev re-evaluates modules on every edit; caching on globalThis avoids leaking a new DB pool each time.
 const cache = globalThis as unknown as { __server?: ReturnType<typeof init> };
 cache.__server ??= init();
-export const server = cache.__server;
+const { embedder, ...infra } = cache.__server;
+
+// The catalog is rebuilt on every reload (it is cheap) so a new tool or skill version is live without a restart.
+export const server = {
+  ...infra,
+  catalog: createCapabilityCatalog({
+    db: infra.db,
+    search: (ctx, input) => retrieve(infra.db, ctx, embedder, input),
+  }),
+};
