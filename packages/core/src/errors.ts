@@ -3,7 +3,7 @@
  * New codes are added as the layers that raise them are built.
  */
 export type ErrorCode =
-  "CONFIG_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND";
+  "CONFIG_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT";
 
 export class AppError extends Error {
   readonly code: ErrorCode;

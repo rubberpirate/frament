@@ -1,5 +1,15 @@
 // Agent Harness: turns agent configs into controlled runs. May import only @repo/core and
 // must stay independent of the business application (see AGENTS.md §2).
+export { type ActiveVersion, agentsRepo, findAgentBySlugs } from "./agents/agents.repo.ts";
+export { VERSION_STATUSES, type VersionStatus } from "./agents/agents.schema.ts";
+export {
+  type FreezeDeps,
+  type FrozenVersion,
+  freezeAgentConfig,
+  HARNESS_VERSION,
+  hashJson,
+  ResolvedVersion,
+} from "./agents/freeze.ts";
 export {
   type Catalog,
   type Channel,
