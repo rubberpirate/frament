@@ -24,6 +24,7 @@ export {
 } from "./catalog/catalog.ts";
 export { AgentConfig, type AgentConfigInput, parseAgentConfig } from "./config/agent-config.ts";
 export { type AssembleInput, assembleContext, fenceUntrusted } from "./context/assemble.ts";
+export { conversationsRepo, type StoredMessage } from "./conversations/conversations.repo.ts";
 export { runsRepo } from "./runs/runs.repo.ts";
 export { RUN_STATUSES, type RunStatus } from "./runs/runs.schema.ts";
 export { type RunAgentInput, runAgent } from "./runtime/run-agent.ts";
