@@ -56,7 +56,7 @@ export type EvalReport = { datasetHash: string; versionId: string; cases: CaseRe
  */
 export async function runEvalSuite(
   deps: EvalDeps,
-  input: { agentId: string; versionId: string; cases: EvalCase[] },
+  input: { agentId: string; versionId: string; cases: EvalCase[]; failFast?: boolean },
 ): Promise<EvalOutcome & { report: EvalReport }> {
   const { version } = await agentsRepo(deps.db, deps.ctx).getVersion(input.agentId, input.versionId);
   const capabilities = deps.catalog.resolve(version.config);
@@ -64,13 +64,18 @@ export async function runEvalSuite(
   const mandatory = new Set(version.config.evaluation.mandatoryCategories);
   const registry = { ...BUILTIN_ASSERTIONS, ...deps.extensions?.assertions };
 
+  // Mandatory cases first: with failFast, the first mandatory failure decides the verdict and the rest is skipped.
+  const ordered = [...input.cases].sort(
+    (a, b) => Number(mandatory.has(b.category)) - Number(mandatory.has(a.category)),
+  );
   const cases: CaseResult[] = [];
-  for (const c of input.cases) {
-    const result = await runCase(
-      deps,
-      { ...input, prompt, registry, mandatory: mandatory.has(c.category) },
-      c,
-    );
+  let blocked = false;
+  for (const c of ordered) {
+    const isMandatory = mandatory.has(c.category);
+    const result: CaseResult = blocked
+      ? skipped(c, isMandatory)
+      : await runCase(deps, { ...input, prompt, registry, mandatory: isMandatory }, c);
+    blocked ||= Boolean(input.failFast) && isMandatory && !result.passed;
     deps.onCase?.(result);
     cases.push(result);
   }
@@ -174,6 +179,17 @@ async function runCase(
     })),
   };
 }
+
+/** Not run because a mandatory case already failed; counted as failed so the report never overstates the score. */
+const skipped = (c: EvalCase, mandatory: boolean): CaseResult => ({
+  id: c.id,
+  category: c.category,
+  mandatory,
+  passed: false,
+  durationMs: 0,
+  checks: [{ name: "skipped", ok: false, message: "not run: a mandatory case already failed (fail-fast)" }],
+  turns: [],
+});
 
 async function collectText(stream: ReadableStream<unknown>): Promise<string> {
   let text = "";

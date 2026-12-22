@@ -1,6 +1,7 @@
 // Evaluates one frozen version against its dataset and records the verdict in the release gate.
 //   bun run eval <agent> [version]       (default: the newest version)
 //   bun run eval <agent> [version] --only id1,id2   dry run of some cases; never recorded in the release gate
+// Mandatory cases run first and the run stops at the first mandatory failure (--no-fail-fast runs everything).
 // Exit code 1 when the version fails (mandatory failure or pass rate below threshold), so CI can use it.
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -9,7 +10,10 @@ import { AppError, createDb, createModels, loadEnv, retrieve } from "@repo/core"
 import { agentsRepo, findAgentBySlugs, parseDataset, releasesRepo, runEvalSuite } from "@repo/harness";
 import { orbitlyAdmin } from "./admin-context.ts";
 
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { only: { type: "string" } } });
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { only: { type: "string" }, "no-fail-fast": { type: "boolean" } },
+});
 const [slug, versionArg] = positionals;
 const only = values.only?.split(",").map((s) => s.trim());
 const env = loadEnv();
@@ -58,7 +62,7 @@ try {
           console.log(`    ✗ ${check.name}: ${check.message}`);
       },
     },
-    { agentId: agent.agentId, versionId: target.id, cases },
+    { agentId: agent.agentId, versionId: target.id, cases, failFast: !values["no-fail-fast"] },
   );
   if (evalRunId) {
     const verdict = await releases.finishEval(evalRunId, outcome);

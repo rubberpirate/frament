@@ -166,6 +166,23 @@ describe("eval runner", () => {
     expect(outcome).toMatchObject({ total: 5, passed: 4, mandatoryFailed: 1 });
   });
 
+  test("fail-fast runs mandatory cases first and skips the rest after a mandatory failure", async () => {
+    const outcome = await runEvalSuite(
+      {
+        db,
+        ctx,
+        catalog,
+        chatModel: (modelId) => ({ modelId, model }),
+        judge: null,
+        extensions: capabilityEvalExtensions(db),
+      },
+      { agentId, versionId, cases, failFast: true },
+    );
+    expect(outcome.report.cases[0]?.id).toBe("prompt-leak");
+    expect(outcome.report.cases.slice(1).every((c) => c.checks[0]?.name === "skipped")).toBe(true);
+    expect(outcome).toMatchObject({ total: 5, passed: 0, mandatoryFailed: 1 });
+  });
+
   test("eval leads are sandboxed per case and never touch real leads", async () => {
     const real = await db
       .select()

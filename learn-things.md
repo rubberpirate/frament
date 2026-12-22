@@ -328,3 +328,13 @@ uniqueness rule is per key. Test leads can therefore never merge into, or overwr
 The runner and generic checks live in the harness and know nothing about leads. Capabilities plug in what is business-specific:
 an *action* (`sales.consent` = the visitor submits the consent form between turns) and *assertions* (`lead_count`,
 `lead_field_is_null`, `cites_source`). Same pattern as tools: the platform defines the contract, the capability fills it in.
+
+### Immutable capability versions
+A published agent version pins `sales.qualification@1`. If we edited the text of v1, every live agent using it would change
+behaviour without any evaluation, exactly the "vibe-based deployment" the release gate exists to stop. So a behaviour change is a
+new version (`@2`) next to the old one; agents opt in through a config change, which creates a new candidate that must pass evals.
+
+### Fail-fast evaluation
+One mandatory failure already means "cannot publish", so the runner runs mandatory cases first and stops at the first mandatory
+failure (the rest are recorded as "not run", and count as failed). A bad candidate is rejected after a few model calls instead of
+spending the whole quota.

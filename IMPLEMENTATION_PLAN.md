@@ -724,6 +724,13 @@ Times are estimates within the 16–24 h budget.
 - *Concepts:* immutable snapshots, content hashing, deterministic evals, LLM-as-judge.
 - **Test:** publish v1; make a draft edit (verify live is unchanged); create a bad candidate → mandatory eval fails → publish blocked;
   publish v2 → rollback to v1. **Commit.**
+- *As built:* `releasesRepo` (harness) owns every transition and the deployment pointer (the ungated `activate()` was removed);
+  `bun run agents:seed` only creates candidates; `bun run release <agent> status|approve|publish|rollback|artifact` and
+  `bun run eval <agent> [n] [--only ids]` drive the lifecycle until the admin UI (Phase 7). Datasets live in
+  `agents/<datasetId>/evals.yaml` (26 SDR cases). Mandatory cases run first and fail fast. Capability-specific actions and
+  assertions plug into the generic runner (`capabilityEvalExtensions`). Leads written in `eval`/`playground` channels carry a
+  `sandbox_key`. Skills referenced by published versions are immutable: behaviour changes ship as a new skill version
+  (e.g. `sales.qualification@2`). Langfuse score export moves to Phase 8; the admin "Run evaluation" job to Phase 7.
 
 ### Phase 6 — Agent Studio (≈3 h)
 - Studio builder agent + `studio.*` tools, catalog-constrained generation, draft revisions + diff, config editor, playground.
