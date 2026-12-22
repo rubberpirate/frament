@@ -1,7 +1,7 @@
 // Release lifecycle from the terminal, acting as the Orbitly admin (same checks as the admin UI):
 //   bun run release <agent> status
-//   bun run release <agent> approve <n> | publish <n> | rollback [n]
-import { AppError, createDb, loadEnv } from "@repo/core";
+//   bun run release <agent> approve <n> | publish <n> | rollback [n] | artifact <n>
+import { AppError, createDb, createFsBlobStore, loadEnv } from "@repo/core";
 import { agentsRepo, findAgentBySlugs, releasesRepo } from "@repo/harness";
 import { orbitlyAdmin } from "./admin-context.ts";
 
@@ -10,12 +10,15 @@ const env = loadEnv();
 const { db, pool } = createDb(env.DATABASE_URL);
 
 try {
-  if (!slug) throw new Error("usage: bun run release <agent> status|approve <n>|publish <n>|rollback [n]");
+  if (!slug)
+    throw new Error(
+      "usage: bun run release <agent> status|approve <n>|publish <n>|rollback [n]|artifact <n>",
+    );
   const ctx = await orbitlyAdmin(db, `release-cli:${command}`);
   const agent = await findAgentBySlugs(db, "orbitly", slug);
   if (!agent) throw new Error(`agent "${slug}" not found; run \`bun run agents:seed\``);
   const agents = agentsRepo(db, ctx);
-  const releases = releasesRepo(db, ctx);
+  const releases = releasesRepo(db, ctx, { blobs: createFsBlobStore(env.BLOB_DIR) });
   const versions = await agents.versions(agent.agentId);
   const versionId = (n: string | undefined) => {
     const found = versions.find((v) => String(v.number) === n);
@@ -33,17 +36,24 @@ try {
     case "publish":
       await releases.publish(versionId(arg));
       break;
+    case "artifact": {
+      const bytes = await releases.artifact(versionId(arg));
+      console.log(bytes ? new TextDecoder().decode(bytes) : "no artifact (version was never published)");
+      break;
+    }
     case "rollback":
       await releases.rollback(agent.agentId, arg ? versionId(arg) : undefined);
       break;
     default:
       throw new Error(`unknown command "${command}"`);
   }
-  if (command !== "status") console.log(`${command} ok`);
-  for (const v of await agents.versions(agent.agentId)) {
-    console.log(
-      `v${v.number}  ${v.status.padEnd(12)} ${v.configHash.slice(0, 12)}  ${v.live ? "← live" : ""}`,
-    );
+  if (command !== "artifact") {
+    if (command !== "status") console.log(`${command} ok`);
+    for (const v of await agents.versions(agent.agentId)) {
+      console.log(
+        `v${v.number}  ${v.status.padEnd(12)} ${v.configHash.slice(0, 12)}  ${v.live ? "← live" : ""}`,
+      );
+    }
   }
 } catch (error) {
   console.error(error instanceof AppError ? `${error.code}: ${error.message}` : String(error));

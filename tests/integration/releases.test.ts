@@ -102,12 +102,62 @@ describe("release gate", () => {
     expect(await code(other.rollback(agentId))).toBe("NOT_FOUND");
   });
 
-  test("publish v2, then roll back to v1 and forward again", async () => {
+  test("publishing stores a release artifact with the frozen config and eval result", async () => {
+    const files = new Map<string, Uint8Array>();
+    const blobs = {
+      put: async (k: string, b: Uint8Array) => void files.set(k, b),
+      get: async (k: string) => files.get(k) ?? null,
+      delete: async (k: string) => void files.delete(k),
+    };
+    const releases = releasesRepo(db, admin, { blobs });
+    const { id } = await releases.createCandidate(agentId, await freeze("With artifact."));
+    await releases.finishEval(await releases.startEval(id), {
+      total: 2,
+      passed: 2,
+      mandatoryFailed: 0,
+      report: { ok: 1 },
+    });
+    await releases.approve(id);
+    await releases.publish(id);
+    const artifact = JSON.parse(new TextDecoder().decode((await releases.artifact(id)) ?? new Uint8Array()));
+    expect(artifact).toMatchObject({
+      config: { instructions: "With artifact." },
+      evaluation: { passRate: 1, mandatoryFailed: 0, report: { ok: 1 } },
+      publishedBy: "user:test-user",
+    });
+    expect(artifact.configHash).toHaveLength(64);
+  });
+
+  test("a failing artifact write rolls the publish back", async () => {
+    const failing = {
+      put: () => Promise.reject(new Error("disk full")),
+      get: async () => null,
+      delete: async () => {},
+    };
+    const releases = releasesRepo(db, admin, { blobs: failing });
+    const before = await live();
+    const { id } = await releases.createCandidate(agentId, await freeze("Never live."));
+    await releases.finishEval(await releases.startEval(id), {
+      total: 1,
+      passed: 1,
+      mandatoryFailed: 0,
+      report: [],
+    });
+    await releases.approve(id);
+    await expect(releases.publish(id)).rejects.toThrow("disk full");
+    expect(await live()).toBe(before);
+  });
+
+  test("publish a new version, roll back to the previous one, restore an older one, then forward again", async () => {
     const releases = releasesRepo(db, admin);
+    const before = await live();
     const v2 = (await publishForTest(admin, agentId, await freeze("Version two."))).id;
     expect(await live()).toBe("Version two.");
 
     await releases.rollback(agentId);
+    expect(await live()).toBe(before);
+
+    await releases.rollback(agentId, v1);
     expect(await live()).toBe("Version one.");
     expect(await code(releases.rollback(agentId, v1))).toBe("CONFLICT");
 

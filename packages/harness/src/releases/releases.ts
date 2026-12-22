@@ -1,4 +1,4 @@
-import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
+import { AppError, authorize, type BlobStore, type Db, type RequestContext } from "@repo/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { agentsRepo } from "../agents/agents.repo.ts";
 import { agentVersion, deployment, type VersionStatus } from "../agents/agents.schema.ts";
@@ -24,7 +24,7 @@ export function evalPassed(
  * Every transition is checked here on the server and audited; this is the only code that moves the
  * deployment pointer, so nothing reaches live traffic without a passing evaluation and an approval.
  */
-export function releasesRepo(db: Db, ctx: RequestContext) {
+export function releasesRepo(db: Db, ctx: RequestContext, deps: { blobs?: BlobStore } = {}) {
   const orgId = ctx.principal.orgId;
   const p = ctx.principal;
   const actor =
@@ -144,8 +144,40 @@ export function releasesRepo(db: Db, ctx: RequestContext) {
           throw new AppError("CONFLICT", `Version v${row.number} has no passing evaluation`);
         }
         const previous = await swapPointer(tx, row.agentId, versionId);
-        await audit(tx, row, "published", { evalRunId: latest.id, previousVersionId: previous });
+        const artifactKey = deps.blobs ? artifactKeyFor(row) : null;
+        await audit(tx, row, "published", { evalRunId: latest.id, previousVersionId: previous, artifactKey });
+        // Written inside the transaction: if storing the artifact fails, the publish rolls back.
+        if (deps.blobs && artifactKey) {
+          const artifact = {
+            agentId: row.agentId,
+            version: row.number,
+            configHash: row.configHash,
+            harnessVersion: row.harnessVersion,
+            config: row.config,
+            resolved: row.resolved,
+            evaluation: {
+              evalRunId: latest.id,
+              passRate: latest.passRate,
+              mandatoryFailed: latest.mandatoryFailed,
+              report: latest.report,
+            },
+            publishedAt: new Date().toISOString(),
+            publishedBy: actor,
+          };
+          await deps.blobs.put(artifactKey, new TextEncoder().encode(JSON.stringify(artifact, null, 2)));
+        }
       });
+    },
+
+    /** The JSON artifact stored when a version was published, or null. */
+    async artifact(versionId: string): Promise<Uint8Array | null> {
+      authorize(ctx, "evals:read");
+      const [row] = await db
+        .select()
+        .from(agentVersion)
+        .where(and(eq(agentVersion.id, versionId), eq(agentVersion.orgId, orgId)));
+      if (!row) throw new AppError("NOT_FOUND", "Agent version not found");
+      return deps.blobs ? deps.blobs.get(artifactKeyFor(row)) : null;
     },
 
     /** Points live traffic back to the previous version (or a chosen, earlier published one). */
@@ -201,6 +233,9 @@ export function releasesRepo(db: Db, ctx: RequestContext) {
     return current?.active ?? null;
   }
 }
+
+const artifactKeyFor = (v: { orgId: string; agentId: string; number: number }) =>
+  `releases/${v.orgId}/${v.agentId}/v${v.number}.json`;
 
 function nonNull(run: { total: number | null; passed: number | null; mandatoryFailed: number | null }) {
   return {
