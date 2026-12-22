@@ -40,6 +40,7 @@ export {
   type TraceAttrs,
   withTraceContext,
 } from "./observability/telemetry.ts";
+export { beatWorker, checkReady, MIGRATION_COUNT, type ReadyReport } from "./ops/health.ts";
 export { decrypt, type Encrypted, encrypt, importMasterKey } from "./security/crypto.ts";
 export { maskPii, maskSpanAttributes } from "./security/mask.ts";
 export { createRateLimiter } from "./security/rate-limit.ts";

@@ -393,3 +393,11 @@ AI SDK 7 writes the model prompt onto OpenTelemetry attributes named `gen_ai.inp
 ### Agents are data
 An **agent config** is a YAML (or JSON) document: model, instructions, knowledge collections, skills, policies and eval dataset. The harness loads that document and runs it. Adding the employee handbook agent did not need a new chat page, a new runtime, or sales tools. It is a second config on the same platform, with `audience: internal` so only a signed-in org member can open the chat.
 
+## Phase 10 — Delivery
+
+### Readiness and recovery
+**Readiness** (`/api/health/ready`) answers whether the process can serve traffic: database reachable, migrations applied, a model key present, and a fresh worker heartbeat. Liveness only asks whether the process is up. A **heartbeat** is a timestamp written on a timer so other processes can tell something is still alive. A **sweeper** looks for runs whose heartbeat went stale after a crash and marks them `interrupted`, so the chat can offer Try again.
+
+### Knowledge collections
+A **collection** is a named bucket of documents, such as a product KB or an employee handbook. Org owners create collections, upload files into them, then attach those collection slugs on the agent draft. Freeze pins the ready document versions that exist at publish time, so later uploads do not change the live agent until a new version is published.
+

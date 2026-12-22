@@ -80,7 +80,9 @@ Terms are grouped by where they show up. Each phase below also lists the concept
 | **PII** | Personally Identifiable Information (names, emails, phone numbers). It is masked before it reaches logs or traces. |
 | **Trace / span** | A trace is the timeline of one request; spans are its timed sub-steps (model call, tool call, DB query). OpenTelemetry is the standard format and Langfuse is where we view them. |
 | **Generation** | A span that records one model call: prompt, completion, token usage and latency. Langfuse shows these inside a trace. |
-| **Liveness / readiness** | Health checks. *Live* means the process is up. *Ready* means it can serve traffic (DB reachable, migrations applied). |
+| **Liveness / readiness** | Health checks. *Live* means the process is up. *Ready* means it can serve traffic (DB reachable, migrations applied, a model key present, and a fresh worker heartbeat). |
+| **Heartbeat** | A timestamp a process writes on a timer so others can tell it is still alive. The worker heartbeats for readiness; each in-flight run heartbeats so a crash can be detected. |
+| **Recovery sweeper** | A background loop that finds runs whose heartbeat went stale after a crash and marks them `interrupted`, so the chat can offer Try again. |
 | **Migration** | A versioned, ordered database schema change, applied automatically and repeatably. |
 | **CI/CD** | GitHub Actions that run lint, type checks, tests and evals on each push and build release artifacts. |
 | **Design tokens** | Named CSS values (color, type, spacing, radius) shared by every screen. Changing a token restyles the product without hunting through each page. |

@@ -1,6 +1,6 @@
 import { leadsRepo } from "@repo/capabilities";
 import { escalation } from "@repo/capabilities/schema";
-import { can } from "@repo/core";
+import { can, checkReady, loadEnv, MIGRATION_COUNT } from "@repo/core";
 import { agentsRepo, conversationsRepo, releasesRepo, runsRepo } from "@repo/harness";
 import { count, eq } from "drizzle-orm";
 import { server } from "@/lib/server";
@@ -9,6 +9,13 @@ import { getAdminSession } from "@/lib/session";
 export default async function AdminHome() {
   const { principal, orgName } = await getAdminSession();
   const ctx = { principal, requestId: "page" };
+  const env = loadEnv();
+  const ready = can(ctx, "metrics:read")
+    ? await checkReady(server.db, {
+        expectedMigrations: MIGRATION_COUNT,
+        providerKey: Boolean(env.GROQ_API_KEY || env.OPENROUTER_API_KEY || env.TOKENROUTER_API_KEY),
+      })
+    : null;
   const metrics = can(ctx, "metrics:read") ? await runsRepo(server.db, ctx).overview() : null;
   const conversations = can(ctx, "conversations:read")
     ? (await conversationsRepo(server.db, ctx).list(1000)).length
@@ -56,6 +63,7 @@ export default async function AdminHome() {
       <h1>Overview</h1>
       <p>
         {orgName} · {principal.role}
+        {ready ? ` · ${ready.status === "ok" ? "ready" : "degraded"}` : ""}
       </p>
       <ul className="metrics">
         {cards.map((card) => (
