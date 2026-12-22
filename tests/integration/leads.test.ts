@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { ContactForm, leadsRepo, Qualification } from "@repo/capabilities";
 import { lead, leadEvent } from "@repo/capabilities/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { adminCtx, createTestOrgs, db } from "./helpers.ts";
 
 const orgs = await createTestOrgs(2);
@@ -33,7 +33,11 @@ describe("lead upsert", () => {
   test("concurrent saves of one email still produce one lead", async () => {
     const results = await Promise.all(Array.from({ length: 5 }, () => save(orgA, "race@acme.com")));
     expect(new Set(results.map((r) => r.leadId)).size).toBe(1);
-    expect(await db.select().from(lead).where(eq(lead.email, "race@acme.com"))).toHaveLength(1);
+    const rows = await db
+      .select()
+      .from(lead)
+      .where(and(eq(lead.orgId, orgA), eq(lead.email, "race@acme.com")));
+    expect(rows).toHaveLength(1);
   });
 
   test("leads are per org: the same email in another org is a separate lead, invisible to the first", async () => {

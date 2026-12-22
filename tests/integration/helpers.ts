@@ -10,7 +10,12 @@ export async function createTestOrgs(count: number) {
   const run = crypto.randomUUID().slice(0, 8);
   const ids = Array.from({ length: count }, (_, i) => `test-${run}-${i}`);
   await db.insert(organization).values(ids.map((id) => ({ id, name: id, slug: id, createdAt: new Date() })));
-  return { ids, cleanup: () => db.delete(organization).where(inArray(organization.id, ids)) };
+  return {
+    ids,
+    cleanup: async () => {
+      await db.delete(organization).where(inArray(organization.id, ids));
+    },
+  };
 }
 
 export function adminCtx(orgId: string): RequestContext {
