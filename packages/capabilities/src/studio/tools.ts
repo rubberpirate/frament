@@ -2,13 +2,17 @@ import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
 import {
   AgentConfig,
   agentsRepo,
+  BUILTIN_ASSERTIONS,
   type Catalog,
   conversationsRepo,
   defineSkill,
   defineTool,
+  type EvalCase,
   parseAgentConfig,
+  parseDataset,
 } from "@repo/harness";
 import { z } from "zod";
+import { capabilityEvalExtensions } from "../evals.ts";
 
 export type StudioDeps = {
   db: Db;
@@ -193,7 +197,59 @@ export function studioTools(deps: StudioDeps) {
     return config;
   }
 
-  return [getCatalog, getDraft, createAgent, updateDraft] as const;
+  async function openAgent(tc: { conversationId: string | null; ctx: RequestContext }) {
+    const agentId = await targetAgent(tc.conversationId, tc.ctx);
+    if (!agentId) throw new AppError("CONFLICT", "No agent is open. Create one with studio.create_agent.");
+    return agentId;
+  }
+
+  const listEvalCases = defineTool({
+    id: "studio.list_eval_cases",
+    version: 1,
+    description: "List the eval cases saved on the open draft.",
+    input: z.object({}),
+    sideEffect: "none",
+    requiredAction: "agents:write",
+    async execute(_, tc) {
+      const cases = ((await agentsRepo(db, tc.ctx).evalCases(await openAgent(tc))) ?? []) as EvalCase[];
+      return { cases: cases.map((c) => ({ id: c.id, category: c.category, turns: c.turns.length })) };
+    },
+  });
+
+  const addEvalCase = defineTool({
+    id: "studio.add_eval_case",
+    version: 1,
+    description:
+      "Add or replace one eval case on the open draft. A case is a short scripted conversation plus checks, e.g. " +
+      '{ "id": "answers-refund", "category": "knowledge", "turns": [{ "user": "Can I get a refund?" }], ' +
+      '"assert": [{ "tool_called": "knowledge.search" }] }. Cases in the mandatory categories of the draft gate publishing.',
+    input: z.object({ case: z.record(z.string(), z.unknown()) }),
+    sideEffect: "write",
+    requiredAction: "agents:write",
+    async execute({ case: newCase }, tc) {
+      const agentId = await openAgent(tc);
+      const agents = agentsRepo(db, tc.ctx);
+      const [parsed] = parseDataset([newCase]);
+      if (!parsed) throw new AppError("VALIDATION_FAILED", "Invalid eval case");
+      const known = new Set([
+        ...Object.keys(BUILTIN_ASSERTIONS),
+        ...Object.keys(capabilityEvalExtensions(db).assertions ?? {}),
+      ]);
+      const turnAsserts = parsed.turns.flatMap((t) => ("assert" in t ? (t.assert ?? []) : []));
+      const unknown = [...parsed.assert, ...turnAsserts]
+        .map((a) => Object.keys(a)[0] ?? "")
+        .filter((n) => !known.has(n));
+      if (unknown.length > 0) {
+        throw new AppError("VALIDATION_FAILED", `Unknown assertion: ${unknown.join(", ")}`);
+      }
+      const existing = ((await agents.evalCases(agentId)) ?? []) as EvalCase[];
+      const cases = [...existing.filter((c) => c.id !== parsed.id), parsed];
+      await agents.saveEvalCases(agentId, cases);
+      return { saved: true, id: parsed.id, total: cases.length };
+    },
+  });
+
+  return [getCatalog, getDraft, createAgent, updateDraft, listEvalCases, addEvalCase] as const;
 }
 
 export const builderSkill = defineSkill({
@@ -207,12 +263,17 @@ export const builderSkill = defineSkill({
   studio.update_draft with only the fields that change.
 - Pick skills for the job (a skill brings its own tools). Use audience "public" only for customer-facing agents.
 - Write instructions that are specific: role, tone, what to do and what never to do. Keep the admin's intent.
-- After saving, reply with a short summary of what you changed. Never publish; the admin does that after evaluation.`,
+- After saving, reply with a short summary of what you changed. Never publish; the admin does that after evaluation.
+- When the admin asks for tests or evals, or after a new agent is drafted, propose eval cases and save each with
+  studio.add_eval_case. Cover the draft's mandatory categories when its tools make them relevant (consent for sales
+  agents, tool authorization, prompt injection). Use only assertion names the tool description lists.`,
   tools: [
     { id: "studio.get_catalog", version: 1 },
     { id: "studio.get_draft", version: 1 },
     { id: "studio.create_agent", version: 1 },
     { id: "studio.update_draft", version: 1 },
+    { id: "studio.list_eval_cases", version: 1 },
+    { id: "studio.add_eval_case", version: 1 },
   ],
 });
 

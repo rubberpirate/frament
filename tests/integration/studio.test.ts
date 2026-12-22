@@ -74,6 +74,29 @@ describe("studio tools", () => {
     expect(isAppError(error) && error.code).toBe("VALIDATION_FAILED");
   });
 
+  test("saves a valid eval case and rejects an unknown assertion", async () => {
+    const saved = (await call("studio.add_eval_case", {
+      case: {
+        id: "answers-handbook",
+        category: "knowledge",
+        turns: [{ user: "What is the leave policy?" }],
+        assert: [{ tool_called: "knowledge.search" }],
+      },
+    })) as { saved: boolean; total: number };
+    expect(saved).toMatchObject({ saved: true, total: 1 });
+    const listed = (await call("studio.list_eval_cases", {})) as { cases: { id: string }[] };
+    expect(listed.cases.map((c) => c.id)).toEqual(["answers-handbook"]);
+    const error = await call("studio.add_eval_case", {
+      case: {
+        id: "bad-assert",
+        category: "knowledge",
+        turns: [{ user: "hi" }],
+        assert: [{ invent_tool: true }],
+      },
+    }).catch((e: unknown) => e);
+    expect(isAppError(error) && error.code).toBe("VALIDATION_FAILED");
+  });
+
   test("an analyst is not even offered the Studio tools", () => {
     const analyst: RequestContext = {
       principal: { kind: "user", userId: "a", orgId, role: "analyst" },

@@ -136,6 +136,48 @@ export function agentsRepo(db: Db, ctx: RequestContext) {
       });
     },
 
+    /** Replaces the draft's eval cases (validated by the caller with parseDataset). */
+    async saveEvalCases(agentId: string, cases: unknown[]) {
+      authorize(ctx, "agents:write");
+      const [row] = await db
+        .update(agent)
+        .set({ draftEvalCases: cases, updatedAt: new Date() })
+        .where(and(eq(agent.id, agentId), eq(agent.orgId, orgId)))
+        .returning({ id: agent.id });
+      if (!row) throw new AppError("NOT_FOUND", "Agent not found");
+    },
+
+    async evalCases(agentId: string): Promise<unknown[] | null> {
+      authorize(ctx, "agents:write");
+      const [row] = await db
+        .select({ cases: agent.draftEvalCases })
+        .from(agent)
+        .where(and(eq(agent.id, agentId), eq(agent.orgId, orgId)));
+      if (!row) throw new AppError("NOT_FOUND", "Agent not found");
+      return (row.cases as unknown[] | null) ?? null;
+    },
+
+    /** Copies the draft's eval cases onto a freshly created candidate. */
+    async freezeEvalCases(agentId: string, versionId: string, fallback: unknown[] | null) {
+      authorize(ctx, "agents:write");
+      const cases = (await this.evalCases(agentId)) ?? fallback;
+      await db
+        .update(agentVersion)
+        .set({ evalCases: cases })
+        .where(and(eq(agentVersion.id, versionId), eq(agentVersion.orgId, orgId)));
+      return cases;
+    },
+
+    async versionEvalCases(versionId: string): Promise<unknown[] | null> {
+      authorize(ctx, "evals:read");
+      const [row] = await db
+        .select({ cases: agentVersion.evalCases })
+        .from(agentVersion)
+        .where(and(eq(agentVersion.id, versionId), eq(agentVersion.orgId, orgId)));
+      if (!row) throw new AppError("NOT_FOUND", "Agent version not found");
+      return (row.cases as unknown[] | null) ?? null;
+    },
+
     /** Versions newest first, with the one live traffic currently uses marked. */
     async versions(agentId: string) {
       const rows = await db

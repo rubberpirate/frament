@@ -12,7 +12,7 @@ import {
   loadEnv,
   retrieve,
 } from "@repo/core";
-import { agentsRepo, freezeAgentConfig, releasesRepo } from "@repo/harness";
+import { agentsRepo, freezeAgentConfig, parseDataset, releasesRepo } from "@repo/harness";
 import { orbitlyAdmin } from "./admin-context.ts";
 
 const env = loadEnv();
@@ -39,6 +39,10 @@ for await (const file of new Bun.Glob("*/agent.yaml").scan(root)) {
   try {
     const draft: unknown = Bun.YAML.parse(await Bun.file(path.join(root, file)).text());
     const agentId = await agents.saveDraft(slug, draft);
+    const evalsFile = Bun.file(path.join(root, slug, "evals.yaml"));
+    if (await evalsFile.exists()) {
+      await agents.saveEvalCases(agentId, parseDataset(Bun.YAML.parse(await evalsFile.text())));
+    }
     const frozen = await freezeAgentConfig(draft, deps);
     if (
       frozen.resolved.knowledgeVersionIds.length === 0 &&

@@ -7,7 +7,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { capabilityEvalExtensions, createCapabilityCatalog, stateForPrompt } from "@repo/capabilities";
 import { AppError, createDb, createModels, loadEnv, retrieve } from "@repo/core";
-import { agentsRepo, findAgentBySlugs, parseDataset, releasesRepo, runEvalSuite } from "@repo/harness";
+import { agentsRepo, findAgentBySlugs, releasesRepo, runEvalSuite } from "@repo/harness";
 import { orbitlyAdmin } from "./admin-context.ts";
 
 const { positionals, values } = parseArgs({
@@ -32,18 +32,22 @@ try {
   if (!target) throw new Error(`version ${versionArg ?? "(none)"} not found`);
   const { version } = await agentsRepo(db, ctx).getVersion(agent.agentId, target.id);
   const datasetId = version.config.evaluation.datasetId;
-  if (!datasetId) throw new Error("this version has no evaluation.datasetId");
-  const file = path.resolve(import.meta.dir, "..", "agents", datasetId, "evals.yaml");
-  const all = parseDataset(Bun.YAML.parse(await Bun.file(file).text()));
+  const { casesForVersion } = await import("@repo/capabilities");
+  const all = await casesForVersion(
+    db,
+    ctx,
+    target.id,
+    datasetId,
+    path.resolve(import.meta.dir, "..", "agents"),
+  );
+  if (all.length === 0) throw new Error(`no eval cases for ${slug} v${target.number}`);
   const cases = only ? all.filter((c) => only.includes(c.id)) : all;
   if (cases.length === 0) throw new Error(`no cases match --only ${values.only}`);
 
   const embedder = models.embedder();
   const releases = releasesRepo(db, ctx);
   if (!only) evalRunId = await releases.startEval(target.id);
-  console.log(
-    `${slug} v${target.number}: ${cases.length} cases from agents/${datasetId}/evals.yaml (${version.resolved.modelId})`,
-  );
+  console.log(`${slug} v${target.number}: ${cases.length} cases (${version.resolved.modelId})`);
 
   const outcome = await runEvalSuite(
     {

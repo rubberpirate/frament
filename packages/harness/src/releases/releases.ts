@@ -60,7 +60,10 @@ export function releasesRepo(db: Db, ctx: RequestContext, deps: { blobs?: BlobSt
 
   return {
     async createCandidate(agentId: string, frozen: FrozenVersion) {
-      const version = await agentsRepo(db, ctx).createVersion(agentId, frozen);
+      const agents = agentsRepo(db, ctx);
+      const version = await agents.createVersion(agentId, frozen);
+      // Freeze the draft's eval cases with the version; null falls back to the YAML dataset at eval time.
+      await agents.freezeEvalCases(agentId, version.id, null);
       await db.insert(releaseEvent).values({
         orgId,
         agentId,

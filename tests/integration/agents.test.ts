@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { isAppError } from "@repo/core";
-import { agentsRepo, createCatalog, findAgentBySlugs, freezeAgentConfig } from "@repo/harness";
+import { agentsRepo, createCatalog, findAgentBySlugs, freezeAgentConfig, releasesRepo } from "@repo/harness";
 import { adminCtx, createTestOrgs, db, publishForTest } from "./helpers.ts";
 
 const orgs = await createTestOrgs(2);
@@ -74,6 +74,26 @@ describe("agents repo", () => {
     });
     const error = await analyst.saveDraft("support", draft("x")).catch((e: unknown) => e);
     expect(isAppError(error) && error.code).toBe("FORBIDDEN");
+  });
+
+  test("a candidate freezes the draft's eval cases; later draft edits do not change them", async () => {
+    const repo = agentsRepo(db, adminCtx(orgA));
+    const cases = [
+      {
+        id: "greets",
+        category: "knowledge",
+        turns: [{ user: "hello" }],
+        assert: [{ contains: "hello" }],
+      },
+    ];
+    await repo.saveEvalCases(agentId, cases);
+    const version = await releasesRepo(db, adminCtx(orgA)).createCandidate(
+      agentId,
+      await freezeAgentConfig(draft("Frozen cases."), deps),
+    );
+    await repo.saveEvalCases(agentId, [{ ...cases[0], id: "changed" }]);
+    expect(await repo.versionEvalCases(version.id)).toEqual(cases);
+    expect(await repo.evalCases(agentId)).toEqual([{ ...cases[0], id: "changed" }]);
   });
 
   test("public routing lookup finds the agent by org and agent slug", async () => {

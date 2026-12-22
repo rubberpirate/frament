@@ -31,6 +31,8 @@ export const agent = pgTable(
     draftConfig: jsonb("draft_config").notNull(),
     /** Increments on every draft save; each save is kept in draft_revision. */
     draftRevision: integer("draft_revision").notNull().default(0),
+    /** Eval cases written in the Studio. Null means "use agents/<datasetId>/evals.yaml". */
+    draftEvalCases: jsonb("draft_eval_cases"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -73,6 +75,8 @@ export const agentVersion = pgTable(
     resolved: jsonb("resolved").notNull(),
     configHash: text("config_hash").notNull(),
     harnessVersion: text("harness_version").notNull(),
+    /** The eval cases frozen with this version, so later draft edits cannot change what it is judged on. */
+    evalCases: jsonb("eval_cases"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [uniqueIndex("agent_version_number_idx").on(t.agentId, t.number)],

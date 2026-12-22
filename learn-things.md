@@ -352,3 +352,9 @@ When the Studio asks the model for an agent config, the tool's input schema only
 (`z.enum` of the real ids). The model literally cannot produce a capability we didn't write: an unknown id fails validation before any
 draft is saved. The server checks again on save (catalog membership, known knowledge collections, and a ban on giving a customer agent
 the Studio's own tools). The schema is the guardrail; the prompt only explains the job.
+
+### Frozen eval cases
+An evaluation is only meaningful if the cases cannot change after the candidate is created. Seeded agents keep their cases in
+`agents/<id>/evals.yaml`; Studio-built agents store them on the draft. Creating a candidate copies those cases onto the frozen
+version. Later draft edits, or a YAML file change, do not change what that version is judged on. If a version has no frozen cases,
+the runner still falls back to the YAML dataset so older candidates keep working.
