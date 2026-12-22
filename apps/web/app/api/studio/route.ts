@@ -71,6 +71,21 @@ export const GET = route(async (req) => {
   const conversation = await conversations.getOwned(conversationId, builderAgentId).catch(() => null);
   if (!conversation) return Response.json({ messages: [], draft: null });
   const target = conversation.state.studioAgentId;
-  const draft = typeof target === "string" ? await agentsRepo(server.db, ctx).getDraft(target) : null;
-  return Response.json({ messages: await conversations.messages(conversationId), draft });
+  const agents = agentsRepo(server.db, ctx);
+  const draft = typeof target === "string" ? await agents.getDraft(target) : null;
+  const extra =
+    draft === null
+      ? null
+      : {
+          evalCases: (await agents.evalCases(draft.id)) ?? [],
+          live: await agents
+            .getActive(draft.id)
+            .then((a) => ({ number: a.version.number, config: a.version.config }))
+            .catch(() => null),
+          versions: await agents.versions(draft.id),
+        };
+  return Response.json({
+    messages: await conversations.messages(conversationId),
+    draft: draft && extra ? { ...draft, ...extra } : null,
+  });
 });

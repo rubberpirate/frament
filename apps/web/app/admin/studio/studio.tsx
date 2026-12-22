@@ -2,17 +2,31 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, isTextUIPart, type UIMessage } from "ai";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import styles from "./studio.module.css";
 
 type AgentOption = { id: string; slug: string; name: string };
-type Draft = { id: string; slug: string; revision: number; config: unknown };
+type Version = { id: string; number: number; status: string; live: boolean };
+type Draft = {
+  id: string;
+  slug: string;
+  revision: number;
+  config: unknown;
+  evalCases?: unknown[];
+  live?: { number: number; config: unknown } | null;
+  versions?: Version[];
+};
 
 const textOf = (m: UIMessage) =>
   m.parts
     .filter(isTextUIPart)
     .map((p) => p.text)
     .join("");
+
+async function readError(res: Response) {
+  const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+  return body?.error?.message ?? `Request failed (${res.status})`;
+}
 
 export function Studio({ agents }: { agents: AgentOption[] }) {
   const [agentId, setAgentId] = useState<string | "new" | null>(null);
@@ -62,23 +76,230 @@ export function Studio({ agents }: { agents: AgentOption[] }) {
       <section>
         <h2>Draft</h2>
         {draft ? (
-          <>
-            <p>
-              {draft.slug} · revision {draft.revision}
-            </p>
-            <pre className={styles.config}>{JSON.stringify(draft.config, null, 2)}</pre>
-            <button type="button" onClick={() => setPlaygroundId(crypto.randomUUID())}>
-              Test in playground
-            </button>
+          <DraftPanel
+            draft={draft}
+            onDraft={setDraft}
+            onPlayground={() => setPlaygroundId(crypto.randomUUID())}
+          >
             {playgroundId && (
               <Playground key={playgroundId} conversationId={playgroundId} agentId={draft.id} />
             )}
-          </>
+          </DraftPanel>
         ) : (
           <p>The saved draft appears here after the Studio writes it.</p>
         )}
       </section>
     </div>
+  );
+}
+
+function DraftPanel(props: {
+  draft: Draft;
+  onDraft: (draft: Draft) => void;
+  onPlayground: () => void;
+  children: ReactNode;
+}) {
+  const { draft } = props;
+  const [configText, setConfigText] = useState(JSON.stringify(draft.config, null, 2));
+  const [casesText, setCasesText] = useState(JSON.stringify(draft.evalCases ?? [], null, 2));
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setConfigText(JSON.stringify(draft.config, null, 2));
+    setCasesText(JSON.stringify(draft.evalCases ?? [], null, 2));
+  }, [draft]);
+
+  async function reload() {
+    const res = await fetch(`/api/studio/draft?agentId=${draft.id}`);
+    if (res.ok) props.onDraft((await res.json()) as Draft);
+  }
+
+  async function saveConfig() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/studio/draft", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agentId: draft.id, config: JSON.parse(configText) }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      await reload();
+      setMessage("Draft saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save the draft");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCases() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/studio/draft", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agentId: draft.id, cases: JSON.parse(casesText) }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      await reload();
+      setMessage("Eval cases saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save eval cases");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function release(action: string, versionId?: string) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/releases", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action, agentId: draft.id, versionId }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      await reload();
+      setMessage(`${action} ok`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : `${action} failed`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runEval(versionId: string) {
+    setBusy(true);
+    setMessage("Evaluation started. This can take several minutes.");
+    try {
+      const res = await fetch("/api/admin/evals", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agentId: draft.id, versionId }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      for (let i = 0; i < 180; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const poll = await fetch(`/api/admin/evals?versionId=${versionId}`);
+        const body = (await poll.json()) as { run?: { status: string; passed?: number; total?: number } };
+        if (body.run && body.run.status !== "running") {
+          await reload();
+          setMessage(
+            body.run.status === "completed"
+              ? `Eval finished: ${body.run.passed}/${body.run.total} passed`
+              : "Eval errored",
+          );
+          return;
+        }
+      }
+      setMessage("Eval is still running. Refresh later.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Eval failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const liveKeys = draft.live ? Object.keys(draft.live.config as object) : [];
+  const draftKeys = Object.keys(draft.config as object);
+  const diffKeys = [...new Set([...liveKeys, ...draftKeys])].filter((key) => {
+    const live = draft.live ? (draft.live.config as Record<string, unknown>)[key] : undefined;
+    const next = (draft.config as Record<string, unknown>)[key];
+    return JSON.stringify(live) !== JSON.stringify(next);
+  });
+
+  return (
+    <>
+      <p>
+        {draft.slug} · revision {draft.revision}
+        {draft.live ? ` · live v${draft.live.number}` : " · not published"}
+      </p>
+      {draft.live && (
+        <p>Diff vs live: {diffKeys.length === 0 ? "no top-level changes" : diffKeys.join(", ")}</p>
+      )}
+      <label>
+        Config JSON
+        <textarea
+          className={styles.config}
+          rows={16}
+          value={configText}
+          onChange={(e) => setConfigText(e.target.value)}
+        />
+      </label>
+      <button type="button" disabled={busy} onClick={saveConfig}>
+        Save draft
+      </button>
+      <label>
+        Eval cases JSON
+        <textarea
+          className={styles.config}
+          rows={10}
+          value={casesText}
+          onChange={(e) => setCasesText(e.target.value)}
+        />
+      </label>
+      <button type="button" disabled={busy} onClick={saveCases}>
+        Save eval cases
+      </button>
+      <div>
+        <button type="button" onClick={props.onPlayground}>
+          Test in playground
+        </button>
+        <button type="button" disabled={busy} onClick={() => release("candidate")}>
+          Create candidate
+        </button>
+      </div>
+      {draft.versions && draft.versions.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {draft.versions.map((v) => (
+              <tr key={v.id}>
+                <td>
+                  v{v.number}
+                  {v.live ? " live" : ""}
+                </td>
+                <td>{v.status}</td>
+                <td>
+                  {(v.status === "candidate" || v.status === "eval_failed" || v.status === "eval_passed") && (
+                    <button type="button" disabled={busy} onClick={() => runEval(v.id)}>
+                      Run eval
+                    </button>
+                  )}
+                  {v.status === "eval_passed" && (
+                    <button type="button" disabled={busy} onClick={() => release("approve", v.id)}>
+                      Approve
+                    </button>
+                  )}
+                  {v.status === "approved" && (
+                    <button type="button" disabled={busy} onClick={() => release("publish", v.id)}>
+                      Publish
+                    </button>
+                  )}
+                  {(v.status === "published" || v.status === "rolled_back") && !v.live && (
+                    <button type="button" disabled={busy} onClick={() => release("rollback", v.id)}>
+                      Rollback
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {message && <p>{message}</p>}
+      {props.children}
+    </>
   );
 }
 

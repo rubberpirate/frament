@@ -51,7 +51,8 @@ main {
   gap: 0.5rem;
 }
 input,
-button {
+button,
+textarea {
   font: inherit;
   padding: 0.4rem 0.6rem;
 }
