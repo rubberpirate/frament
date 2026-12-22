@@ -1,6 +1,12 @@
 import { AppError, authorize, createFsBlobStore, knowledgeRepo } from "@repo/core";
-import { requireContext, route } from "@/lib/api";
+import { z } from "zod";
+import { parseBody, requireContext, route } from "@/lib/api";
 import { server } from "@/lib/server";
+
+const NewCollection = z.object({
+  slug: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1).max(80),
+});
 
 function kb(ctx: Awaited<ReturnType<typeof requireContext>>) {
   return knowledgeRepo(
@@ -9,10 +15,16 @@ function kb(ctx: Awaited<ReturnType<typeof requireContext>>) {
   );
 }
 
-/** Uploads one document into a collection and queues ingestion. */
+/** Creates a collection, or uploads one document into a collection and queues ingestion. */
 export const POST = route(async (req) => {
   const ctx = await requireContext(req);
   authorize(ctx, "knowledge:manage");
+  const contentType = req.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    const body = await parseBody(req, NewCollection);
+    const id = await kb(ctx).createCollection(body.slug, body.name);
+    return Response.json({ id, slug: body.slug, name: body.name }, { status: 201 });
+  }
   const form = await req.formData();
   const collectionId = String(form.get("collectionId") ?? "");
   const file = form.get("file");

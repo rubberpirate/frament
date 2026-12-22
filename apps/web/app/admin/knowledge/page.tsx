@@ -1,6 +1,7 @@
 import { can, createFsBlobStore, knowledgeRepo } from "@repo/core";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
+import { CreateCollection } from "./create-collection";
 import { KnowledgeUpload } from "./upload";
 
 export default async function KnowledgePage() {
@@ -23,7 +24,12 @@ export default async function KnowledgePage() {
           </li>
         ))}
       </ul>
-      {can(ctx, "knowledge:manage") && <KnowledgeUpload collections={collections} />}
+      {can(ctx, "knowledge:manage") && (
+        <>
+          <CreateCollection />
+          <KnowledgeUpload collections={collections} />
+        </>
+      )}
       <h2>Documents</h2>
       <table>
         <thead>

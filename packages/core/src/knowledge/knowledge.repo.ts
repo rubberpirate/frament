@@ -27,6 +27,14 @@ export function knowledgeRepo({ db, blobs, embedder }: KnowledgeDeps, ctx: Reque
   }
 
   return {
+    async createCollection(slug: string, name: string): Promise<string> {
+      authorize(ctx, "knowledge:manage");
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+        throw new AppError("VALIDATION_FAILED", "Collection slug must be lowercase kebab-case");
+      }
+      return this.ensureCollection(slug, name);
+    },
+
     async ensureCollection(slug: string, name: string): Promise<string> {
       await db.insert(knowledgeCollection).values({ orgId, slug, name }).onConflictDoNothing();
       const [row] = await db

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createFsBlobStore, createLocalEmbedder, knowledgeRepo, retrieve } from "@repo/core";
+import { createFsBlobStore, createLocalEmbedder, isAppError, knowledgeRepo, retrieve } from "@repo/core";
 import { adminCtx, createTestOrgs, db } from "./helpers.ts";
 
 const blobDir = join(tmpdir(), `kb-${crypto.randomUUID()}`);
@@ -55,6 +55,22 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanup();
   await rm(blobDir, { recursive: true, force: true });
+});
+
+describe("knowledge collections", () => {
+  test("an admin can create a kebab-case collection; a bad slug or an analyst cannot", async () => {
+    const kb = knowledgeRepo(deps, adminCtx(orgA));
+    const id = await kb.createCollection("sales-playbook", "Sales playbook");
+    expect((await kb.listCollections()).some((c) => c.id === id && c.slug === "sales-playbook")).toBe(true);
+    const bad = await kb.createCollection("Sales Playbook", "Sales").catch((e: unknown) => e);
+    expect(isAppError(bad) && bad.code).toBe("VALIDATION_FAILED");
+    const analyst = knowledgeRepo(deps, {
+      principal: { kind: "user", userId: "a", orgId: orgA, role: "analyst" },
+      requestId: "t",
+    });
+    const denied = await analyst.createCollection("other", "Other").catch((e: unknown) => e);
+    expect(isAppError(denied) && denied.code).toBe("FORBIDDEN");
+  });
 });
 
 describe("knowledge ingestion", () => {
