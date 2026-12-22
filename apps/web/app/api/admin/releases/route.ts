@@ -1,5 +1,12 @@
 import { createCapabilityCatalog } from "@repo/capabilities";
-import { AppError, authorize, createFsBlobStore, knowledgeRepo, retrieve } from "@repo/core";
+import {
+  AppError,
+  authorize,
+  createFsBlobStore,
+  knowledgeRepo,
+  recordPromptVersion,
+  retrieve,
+} from "@repo/core";
 import { agentsRepo, freezeAgentConfig, releasesRepo } from "@repo/harness";
 import { z } from "zod";
 import { parseBody, requireContext, route } from "@/lib/api";
@@ -65,6 +72,14 @@ export const POST = route(async (req) => {
   if (!body.versionId) throw new AppError("VALIDATION_FAILED", "versionId is required");
   authorize(ctx, "releases:manage");
   if (body.action === "approve") await repo.approve(body.versionId);
-  else await repo.publish(body.versionId);
+  else {
+    await repo.publish(body.versionId);
+    const published = await agents.getVersion(body.agentId, body.versionId);
+    await recordPromptVersion({
+      name: published.agent.slug,
+      prompt: published.version.config.instructions,
+      labels: [`v${published.version.number}`, published.version.configHash.slice(0, 12)],
+    });
+  }
   return Response.json({ ok: true });
 });

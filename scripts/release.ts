@@ -1,12 +1,20 @@
 // Release lifecycle from the terminal, acting as the Orbitly admin (same checks as the admin UI):
 //   bun run release <agent> status
 //   bun run release <agent> approve <n> | publish <n> | rollback [n] | artifact <n>
-import { AppError, createDb, createFsBlobStore, loadEnv } from "@repo/core";
+import {
+  AppError,
+  createDb,
+  createFsBlobStore,
+  loadEnv,
+  recordPromptVersion,
+  startTelemetry,
+} from "@repo/core";
 import { agentsRepo, findAgentBySlugs, releasesRepo } from "@repo/harness";
 import { orbitlyAdmin } from "./admin-context.ts";
 
 const [slug, command = "status", arg] = process.argv.slice(2);
 const env = loadEnv();
+await startTelemetry(env);
 const { db, pool } = createDb(env.DATABASE_URL);
 
 try {
@@ -33,9 +41,17 @@ try {
     case "approve":
       await releases.approve(versionId(arg));
       break;
-    case "publish":
-      await releases.publish(versionId(arg));
+    case "publish": {
+      const id = versionId(arg);
+      await releases.publish(id);
+      const published = await agents.getVersion(agent.agentId, id);
+      await recordPromptVersion({
+        name: published.agent.slug,
+        prompt: published.version.config.instructions,
+        labels: [`v${published.version.number}`, published.version.configHash.slice(0, 12)],
+      });
       break;
+    }
     case "artifact": {
       const bytes = await releases.artifact(versionId(arg));
       console.log(bytes ? new TextDecoder().decode(bytes) : "no artifact (version was never published)");

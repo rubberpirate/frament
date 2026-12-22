@@ -101,6 +101,28 @@ export function recordEvalScore(input: {
   state.client?.score.create(input);
 }
 
+/** Stores the frozen agent instructions as a Langfuse prompt version. Failures stay in logs. */
+export async function recordPromptVersion(input: {
+  name: string;
+  prompt: string;
+  labels?: string[];
+}): Promise<void> {
+  if (!state.client) return;
+  try {
+    await state.client.prompt.create({
+      name: input.name,
+      type: "text",
+      prompt: input.prompt,
+      labels: input.labels,
+    });
+  } catch (error) {
+    logger.warn(
+      { err: error instanceof Error ? error.message : "prompt create failed" },
+      "langfuse prompt version failed",
+    );
+  }
+}
+
 /** Sends queued spans and scores. Failures stay in logs so a Langfuse outage cannot break a request. */
 export async function flushTelemetry(): Promise<void> {
   try {

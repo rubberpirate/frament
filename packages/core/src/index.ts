@@ -35,6 +35,7 @@ export {
   flushTelemetry,
   langfuseTraceUrl,
   recordEvalScore,
+  recordPromptVersion,
   shutdownTelemetry,
   startTelemetry,
   type TraceAttrs,
