@@ -401,3 +401,6 @@ An **agent config** is a YAML (or JSON) document: model, instructions, knowledge
 ### Knowledge collections
 A **collection** is a named bucket of documents, such as a product KB or an employee handbook. Org owners create collections, upload files into them, then attach those collection slugs on the agent draft. Freeze pins the ready document versions that exist at publish time, so later uploads do not change the live agent until a new version is published.
 
+### Managing one agent
+The agent page is the control surface for a single agent: edit the draft, attach collections, test the draft in the playground, then create a candidate, evaluate, approve and publish. **Playground** runs the draft, not the live version, and write tools stay sandboxed. Live chat only opens after a version is published.
+
