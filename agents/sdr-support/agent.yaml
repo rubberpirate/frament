@@ -21,7 +21,7 @@ knowledge:
   topK: 6
   requireCitations: true
 skills:
-  - { id: knowledge.grounded_answering, version: 1 }
+  - { id: knowledge.grounded_answering, version: 2 }
   - { id: sales.qualification, version: 2 }
   - { id: support.escalation, version: 1 }
 policies:

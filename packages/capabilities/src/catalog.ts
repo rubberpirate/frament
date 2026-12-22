@@ -1,6 +1,11 @@
 import type { Db } from "@repo/core";
 import { createCatalog } from "@repo/harness";
-import { groundedAnswering, knowledgeSearchTool, type SearchFn } from "./knowledge/search.ts";
+import {
+  groundedAnswering,
+  groundedAnsweringV1,
+  knowledgeSearchTool,
+  type SearchFn,
+} from "./knowledge/search.ts";
 import { qualificationSkill, qualificationSkillV1, salesTools } from "./sales/tools.ts";
 import { escalationSkill, supportTools } from "./support/escalate.ts";
 
@@ -8,6 +13,12 @@ import { escalationSkill, supportTools } from "./support/escalate.ts";
 export function createCapabilityCatalog(deps: { db: Db; search: SearchFn }) {
   return createCatalog({
     tools: [knowledgeSearchTool(deps.search), ...salesTools(deps.db), ...supportTools(deps.db)],
-    skills: [groundedAnswering, qualificationSkillV1, qualificationSkill, escalationSkill],
+    skills: [
+      groundedAnsweringV1,
+      groundedAnswering,
+      qualificationSkillV1,
+      qualificationSkill,
+      escalationSkill,
+    ],
   });
 }
