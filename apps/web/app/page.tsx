@@ -1,20 +1,18 @@
 import Link from "next/link";
 import s from "./landing.module.css";
 
-const STACK = ["Vercel AI SDK", "Postgres + pgvector", "Better Auth", "Langfuse", "Bun"];
-
 const PILLARS = [
   {
     name: "Agent Studio",
-    text: "Describe the agent you need. Studio drafts a validated config from approved tools, skills and knowledge only. It never writes code.",
+    text: "Describe the agent you need. Studio drafts a validated config from approved tools, skills and knowledge only.",
   },
   {
     name: "Guarded runtime",
-    text: "One harness runs every agent with step limits, timeouts and permission checks enforced in code, outside the model.",
+    text: "One harness runs every agent. Step limits, timeouts and permission checks live in code, outside the model.",
   },
   {
     name: "Evaluated releases",
-    text: "Each version is frozen, run against its eval cases and approved before it goes live. A bad release rolls back in one click.",
+    text: "Each version is frozen, run against its eval cases and approved before it goes live. A bad release rolls back.",
   },
 ];
 
@@ -29,27 +27,28 @@ const RELEASE = [
 export default function Home() {
   return (
     <div className={s.page}>
-      <section className={s.hero}>
-        <header className={s.nav}>
-          <Link href="/" className={s.logo}>
-            Agent Foundation
+      <header className={s.nav}>
+        <Link href="/" className={s.logo}>
+          Agent Foundation
+        </Link>
+        <nav className={s.links} aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#studio">Studio</a>
+          <Link href="/c/orbitly/sdr-support">Live chat</Link>
+          <Link href="/admin">Admin</Link>
+        </nav>
+        <div className={s.navActions}>
+          <Link href="/sign-in" className={`${s.btn} ${s.btnGhost} ${s.btnSm}`}>
+            Sign in
           </Link>
-          <nav className={s.links} aria-label="Main">
-            <a href="#how">How it works</a>
-            <a href="#studio">Studio</a>
-            <Link href="/admin">Admin</Link>
-          </nav>
-          <div className={s.navActions}>
-            <Link href="/sign-in" className={`${s.btn} ${s.btnLight} ${s.btnSm}`}>
-              Sign in
-            </Link>
-            <Link href="/admin" className={`${s.btn} ${s.btnPrimary} ${s.btnSm}`}>
-              Open Studio
-            </Link>
-          </div>
-        </header>
+          <Link href="/admin" className={`${s.btn} ${s.btnPrimary} ${s.btnSm}`}>
+            Open Studio
+          </Link>
+        </div>
+      </header>
 
-        <div className={s.heroBody}>
+      <section className={s.hero}>
+        <div className={s.heroCopy}>
           <h1 className={s.title}>Describe an agent. Ship it with guardrails.</h1>
           <p className={s.lede}>
             Build support, sales and internal knowledge agents from plain-language descriptions. Every version
@@ -59,42 +58,40 @@ export default function Home() {
             <Link href="/admin" className={`${s.btn} ${s.btnPrimary}`}>
               Create an agent
             </Link>
-            <a href="#how" className={`${s.btn} ${s.btnLight}`}>
+            <a href="#how" className={`${s.btn} ${s.btnGhost}`}>
               See how it works
             </a>
           </div>
         </div>
-
-        <div className={s.trust}>
-          <p>
-            Built on proven
-            <br />
-            open infrastructure.
-          </p>
-          <ul aria-label="Technology">
-            {STACK.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </div>
-
         <StudioPreview />
       </section>
 
-      <section id="how" className={s.products}>
-        <h2>One runtime. Many agents. No new code per agent.</h2>
-        <ol>
-          {PILLARS.map((p, i) => (
+      <section className={s.landscape} aria-label="Landscape">
+        <blockquote className={s.quote}>
+          <p>
+            Studio drafts the agent. The runtime enforces the rules. A version goes live only after it passes
+            evaluation.
+          </p>
+          <footer>Agent Foundation · Orbitly demo</footer>
+        </blockquote>
+      </section>
+
+      <section id="how" className={s.features}>
+        <div className={s.featuresHead}>
+          <h2>From a brief to a published agent</h2>
+          <p>One runtime. Many agents. No new code per agent.</p>
+        </div>
+        <ol className={s.bento}>
+          {PILLARS.map((p) => (
             <li key={p.name}>
-              <span className={s.index}>0{i + 1}</span>
               <h3>{p.name}</h3>
               <p>{p.text}</p>
             </li>
           ))}
         </ol>
         <p className={s.demoNote}>
-          The demo agents serve <strong>Orbitly</strong>, a fictional API-observability startup: a support and
-          sales agent for its website, and an employee handbook agent, both running on the same runtime.
+          The demo agents serve Orbitly, a fictional API-observability startup: a support and sales agent for
+          its website, and an employee handbook agent, both running on the same runtime.
         </p>
       </section>
 
@@ -106,7 +103,6 @@ export default function Home() {
   );
 }
 
-/** Static preview of Agent Studio; the real Studio arrives in Phase 6. */
 function StudioPreview() {
   return (
     <div id="studio" className={s.preview}>

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import s from "./sign-in.module.css";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -24,26 +26,38 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="narrow">
-      <h1>Sign in</h1>
-      <form onSubmit={onSubmit} className="stack">
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={pending}>
-          {pending ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
-    </main>
+    <div className={s.page}>
+      <section className={s.art} aria-hidden="true">
+        <blockquote className={s.quote}>
+          <p>Drafts never touch live traffic. Only a frozen, evaluated version can be published.</p>
+          <footer>Agent Foundation</footer>
+        </blockquote>
+      </section>
+      <section className={s.panel}>
+        <Link href="/" className={s.logo}>
+          Agent Foundation
+        </Link>
+        <h1>Sign in</h1>
+        <p className={s.lede}>Use your organization account to open the admin console and Studio.</p>
+        <form onSubmit={onSubmit} className={s.form}>
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="email" required placeholder="admin@orbitly.test" />
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" autoComplete="current-password" required />
+          </label>
+          {error && (
+            <p role="alert" className={s.error}>
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={pending}>
+            {pending ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }

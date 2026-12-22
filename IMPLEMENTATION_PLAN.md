@@ -82,6 +82,7 @@ Terms are grouped by where they show up. Each phase below also lists the concept
 | **Liveness / readiness** | Health checks. *Live* means the process is up. *Ready* means it can serve traffic (DB reachable, migrations applied). |
 | **Migration** | A versioned, ordered database schema change, applied automatically and repeatably. |
 | **CI/CD** | GitHub Actions that run lint, type checks, tests and evals on each push and build release artifacts. |
+| **Design tokens** | Named CSS values (color, type, spacing, radius) shared by every screen. Changing a token restyles the product without hunting through each page. |
 
 ---
 

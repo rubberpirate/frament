@@ -2,7 +2,8 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  background: var(--paper);
+  background-color: var(--surface);
+  background-image: var(--dot);
 }
 
 .header {
@@ -11,14 +12,14 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem max(1.25rem, calc((100% - 46rem) / 2));
-  border-bottom: 1px solid var(--line);
-  background: oklch(1 0 0);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 .header h1 {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--ink-950);
+  color: var(--fg);
 }
 .header p {
   margin: 0.15rem 0 0;
@@ -43,9 +44,9 @@
 .empty h2 {
   margin: 0 0 0.4rem;
   font-size: 1.5rem;
-  font-weight: 600;
+  font-weight: 550;
   letter-spacing: -0.02em;
-  color: var(--ink-950);
+  color: var(--fg);
 }
 .empty p {
   max-width: 30rem;
@@ -57,9 +58,9 @@
   align-self: flex-end;
   max-width: 80%;
   padding: 0.6rem 0.9rem;
-  border-radius: 1rem 1rem 0.25rem 1rem;
-  background: var(--ink-900);
-  color: var(--paper);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--accent);
+  color: var(--accent-fg);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -73,7 +74,7 @@
 }
 .text {
   line-height: 1.6;
-  color: var(--ink-900);
+  color: var(--fg);
   overflow-wrap: anywhere;
 }
 .text p,
@@ -93,7 +94,7 @@
   font-size: 0.88em;
   padding: 0.05rem 0.3rem;
   border-radius: 0.3rem;
-  background: oklch(0.95 0.005 250);
+  background: var(--bg);
 }
 
 .cite {
@@ -104,8 +105,8 @@
   margin: 0 0.1rem;
   padding: 0 0.25rem;
   border-radius: 999px;
-  background: oklch(0.93 0.04 256);
-  color: var(--accent-hover);
+  background: var(--fg);
+  color: var(--accent-fg);
   font-size: 0.68rem;
   font-weight: 600;
   vertical-align: 0.35em;
@@ -119,8 +120,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 0.6rem;
+  background: var(--surface);
   font-size: 0.8rem;
   color: var(--muted);
 }
@@ -171,8 +173,8 @@
   align-items: flex-end;
   gap: 0.5rem;
   padding: 0.9rem max(1.25rem, calc((100% - 46rem) / 2)) 1.25rem;
-  border-top: 1px solid var(--line);
-  background: oklch(1 0 0);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 .composer textarea {
   flex: 1;
@@ -180,11 +182,11 @@
   max-height: 10rem;
   field-sizing: content;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   font: inherit;
   line-height: 1.4;
-  background: var(--paper);
+  background: var(--surface);
 }
 .composer textarea:focus-visible {
   outline: 2px solid var(--accent);
@@ -196,17 +198,21 @@
   font: inherit;
   font-size: 0.9rem;
   font-weight: 500;
+  min-height: 2.5rem;
   padding: 0.55rem 1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .primary {
   border: 0;
   background: var(--accent);
   color: var(--accent-fg);
+}
+.ghost {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
 }
 .primary:disabled,
 .ghost:disabled {
@@ -216,13 +222,8 @@
 .primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
-.ghost {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-900);
-}
 .ghost:hover:not(:disabled) {
-  border-color: var(--muted);
+  background: var(--bg);
 }
 
 .consent {
@@ -230,14 +231,14 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  background: oklch(1 0 0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 .consentReason {
   margin: 0;
   font-weight: 500;
-  color: var(--ink-950);
+  color: var(--fg);
 }
 .consentGrid {
   display: grid;
@@ -253,11 +254,11 @@
 }
 .consentGrid input {
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   font: inherit;
   font-size: 0.92rem;
-  color: var(--ink-900);
+  color: var(--fg);
 }
 .optional {
   font-size: 0.75rem;

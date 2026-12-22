@@ -370,3 +370,10 @@ The page polls until the run finishes. If the worker crashes, the run is marked 
 Admin pages do not invent a second data path. They call the same org-scoped repositories the APIs use, after `authorize()`.
 A conversation list, a lead table, or an eval report is just a read of rows the runtime already writes. Analysts can open those
 pages; write actions such as publishing stay behind `releases:manage` on the server.
+
+## UI restyle
+
+### Design tokens
+A design token is a named value such as `--accent` or `--radius-card`. Pages read the token instead of hard-coding a color or
+size. We keep them in `globals.css` and document them in `DESIGN.md`, so the landing page, sign-in, admin, Studio and chat
+share one visual system. The current system is light paper, ink type, dotted surfaces and the painted landscape.

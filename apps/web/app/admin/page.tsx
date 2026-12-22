@@ -25,30 +25,45 @@ export default async function AdminHome() {
       ? null
       : completed.reduce((sum, e) => sum + (e.passRate ?? 0), 0) / completed.length;
 
+  const cards = [
+    { label: "Agents", value: String(agents.length) },
+    { label: "Conversations", value: String(conversations) },
+    { label: "Leads", value: String(leads) },
+    {
+      label: "Escalation rate",
+      value: conversations === 0 ? "n/a" : `${(((esc?.n ?? 0) / conversations) * 100).toFixed(0)}%`,
+    },
+    ...(metrics
+      ? [
+          { label: "Runs", value: String(metrics.runs) },
+          { label: "Failed runs", value: String(metrics.failed) },
+          { label: "Tokens", value: String(metrics.tokens) },
+          {
+            label: "p50 latency",
+            value: metrics.p50 === null ? "n/a" : `${Math.round(Number(metrics.p50))} ms`,
+          },
+          {
+            label: "p95 latency",
+            value: metrics.p95 === null ? "n/a" : `${Math.round(Number(metrics.p95))} ms`,
+          },
+        ]
+      : []),
+    { label: "Recent eval pass rate", value: avgPass === null ? "n/a" : `${(avgPass * 100).toFixed(0)}%` },
+  ];
+
   return (
     <>
       <h1>Overview</h1>
       <p>
         {orgName} · {principal.role}
       </p>
-      <ul>
-        <li>Agents: {agents.length}</li>
-        <li>Conversations: {conversations}</li>
-        <li>Leads: {leads}</li>
-        <li>
-          Escalation rate:{" "}
-          {conversations === 0 ? "n/a" : `${(((esc?.n ?? 0) / conversations) * 100).toFixed(0)}%`}
-        </li>
-        {metrics && (
-          <>
-            <li>Runs: {metrics.runs}</li>
-            <li>Failed runs: {metrics.failed}</li>
-            <li>Tokens: {metrics.tokens}</li>
-            <li>p50 latency: {metrics.p50 === null ? "n/a" : `${Math.round(Number(metrics.p50))} ms`}</li>
-            <li>p95 latency: {metrics.p95 === null ? "n/a" : `${Math.round(Number(metrics.p95))} ms`}</li>
-          </>
-        )}
-        <li>Recent eval pass rate: {avgPass === null ? "n/a" : `${(avgPass * 100).toFixed(0)}%`}</li>
+      <ul className="metrics">
+        {cards.map((card) => (
+          <li key={card.label}>
+            <span>{card.label}</span>
+            <strong>{card.value}</strong>
+          </li>
+        ))}
       </ul>
     </>
   );

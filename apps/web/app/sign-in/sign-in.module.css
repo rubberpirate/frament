@@ -1,0 +1,108 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(22rem, 0.95fr);
+  min-height: 100dvh;
+}
+.art {
+  position: relative;
+  background: url("/hero.jpg") center / cover no-repeat;
+}
+.quote {
+  position: absolute;
+  left: clamp(1.25rem, 5vw, 3rem);
+  bottom: clamp(1.25rem, 5vw, 3rem);
+  max-width: 24rem;
+  margin: 0;
+  padding: 1.25rem 1.3rem 1.1rem;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.quote p {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.quote footer {
+  margin-top: 0.85rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2.5rem clamp(1.5rem, 6vw, 4.5rem);
+  background-color: var(--surface);
+  background-image: var(--dot);
+}
+.logo {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  margin-bottom: 2.5rem;
+}
+.panel h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+.lede {
+  margin: 0.6rem 0 1.75rem;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 24rem;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 24rem;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.form input {
+  min-height: 2.6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.form button {
+  min-height: 2.75rem;
+  margin-top: 0.35rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 500;
+  cursor: pointer;
+}
+.form button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.form button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 52rem) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+  .art {
+    min-height: 16rem;
+  }
+}
