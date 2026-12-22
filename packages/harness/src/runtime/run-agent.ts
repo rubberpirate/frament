@@ -1,5 +1,5 @@
 import { authorize, type Db, type RequestContext } from "@repo/core";
-import { APICallError, isStepCount, type LanguageModel, type ModelMessage, streamText } from "ai";
+import { APICallError, isStepCount, type LanguageModel, type ModelMessage, RetryError, streamText } from "ai";
 import type { Channel, ResolvedCapabilities } from "../catalog/catalog.ts";
 import type { AgentConfig } from "../config/agent-config.ts";
 import { assembleContext } from "../context/assemble.ts";
@@ -113,12 +113,20 @@ export async function runAgent(input: RunAgentInput) {
         outputTokens: event.totalUsage.outputTokens,
         stoppedBy: event.stoppedBy,
       }),
-    onError: ({ error }) =>
-      finish({
+    onError: ({ error }) => {
+      // Name and message only: provider errors can carry request bodies, which contain user text.
+      const summary =
+        error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "unknown error";
+      console.error(`[run ${runId}] failed: ${summary}`);
+      return finish({
         status: "failed",
         stepCount,
-        errorCode: APICallError.isInstance(error) ? "PROVIDER_UNAVAILABLE" : "INTERNAL",
-      }),
+        errorCode:
+          APICallError.isInstance(error) || RetryError.isInstance(error)
+            ? "PROVIDER_UNAVAILABLE"
+            : "INTERNAL",
+      });
+    },
     onAbort: ({ steps }) =>
       finish({
         status: "aborted",
