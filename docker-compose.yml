@@ -15,5 +15,70 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    build: .
+    working_dir: /app
+    command: ["bun", "run", "scripts/bootstrap.ts"]
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://app:app@postgres:5432/app
+      BLOB_DIR: /data/blobs
+      APP_URL: http://localhost:3000
+    volumes:
+      - blobs:/data/blobs
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build: .
+    command: ["node", "node_modules/next/dist/bin/next", "start", "-p", "3000"]
+    working_dir: /app/apps/web
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://app:app@postgres:5432/app
+      BLOB_DIR: /data/blobs
+      APP_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - blobs:/data/blobs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build: .
+    working_dir: /app
+    command: ["bun", "run", "apps/worker/src/index.ts"]
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://app:app@postgres:5432/app
+      BLOB_DIR: /data/blobs
+    volumes:
+      - blobs:/data/blobs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  blobs:
