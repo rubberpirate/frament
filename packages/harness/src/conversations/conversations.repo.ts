@@ -22,7 +22,7 @@ export function conversationsRepo(db: Db, ctx: RequestContext) {
      * Returns the caller's conversation, creating it on first use. Someone else's conversation, or one for a
      * different agent, is reported as NOT_FOUND so ids can't be probed.
      */
-    async open(input: { id: string; agentId: string; agentVersionId: string; channel: string }) {
+    async open(input: { id: string; agentId: string; agentVersionId: string | null; channel: string }) {
       const owner = ownerOf(ctx);
       if (!owner) throw new AppError("FORBIDDEN", "Only visitors and users can chat");
       await db

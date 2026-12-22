@@ -1,8 +1,8 @@
 import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
 import { organization } from "@repo/core/schema";
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max, sql } from "drizzle-orm";
 import { type AgentConfig, parseAgentConfig } from "../config/agent-config.ts";
-import { agent, agentVersion, deployment } from "./agents.schema.ts";
+import { agent, agentVersion, deployment, draftRevision } from "./agents.schema.ts";
 import { type FrozenVersion, ResolvedVersion } from "./freeze.ts";
 
 export type ActiveVersion = {
@@ -26,25 +26,91 @@ export async function findAgentBySlugs(db: Db, orgSlug: string, agentSlug: strin
 /** Org-scoped agents, versions and deployments. */
 export function agentsRepo(db: Db, ctx: RequestContext) {
   const orgId = ctx.principal.orgId;
+  const p = ctx.principal;
+  const author =
+    p.kind === "user" ? `user:${p.userId}` : p.kind === "service" ? `service:${p.apiKeyId}` : "visitor";
 
   return {
-    /** Creates the agent or replaces its draft. Never touches published versions. */
+    /** Creates the agent or replaces its draft, recording the save as a new revision. Never touches versions. */
     async saveDraft(slug: string, draft: unknown): Promise<string> {
       authorize(ctx, "agents:write");
       const config = parseAgentConfig(draft);
-      const values = {
-        name: config.name,
-        audience: config.audience,
-        draftConfig: draft,
-        updatedAt: new Date(),
-      };
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(agent)
+          .values({
+            orgId,
+            slug,
+            name: config.name,
+            audience: config.audience,
+            draftConfig: config,
+            draftRevision: 1,
+          })
+          .onConflictDoUpdate({
+            target: [agent.orgId, agent.slug],
+            set: {
+              name: config.name,
+              audience: config.audience,
+              draftConfig: config,
+              draftRevision: sql`${agent.draftRevision} + 1`,
+              updatedAt: new Date(),
+            },
+          })
+          .returning({ id: agent.id, revision: agent.draftRevision });
+        if (!row) throw new Error("agent upsert returned no row");
+        await tx
+          .insert(draftRevision)
+          .values({ orgId, agentId: row.id, revision: row.revision, config, author });
+        return row.id;
+      });
+    },
+
+    /** Every agent in the org with its live version number, for the admin list. */
+    async list() {
+      return db
+        .select({
+          id: agent.id,
+          slug: agent.slug,
+          name: agent.name,
+          audience: agent.audience,
+          draftRevision: agent.draftRevision,
+          liveVersion: agentVersion.number,
+          updatedAt: agent.updatedAt,
+        })
+        .from(agent)
+        .leftJoin(deployment, eq(deployment.agentId, agent.id))
+        .leftJoin(agentVersion, eq(agentVersion.id, deployment.activeVersionId))
+        .where(eq(agent.orgId, orgId))
+        .orderBy(agent.name);
+    },
+
+    /** The editable draft. Drafts are admin-only; live traffic never reads them. */
+    async getDraft(agentId: string) {
+      authorize(ctx, "agents:write");
       const [row] = await db
-        .insert(agent)
-        .values({ orgId, slug, ...values })
-        .onConflictDoUpdate({ target: [agent.orgId, agent.slug], set: values })
-        .returning({ id: agent.id });
-      if (!row) throw new Error("agent upsert returned no row");
-      return row.id;
+        .select()
+        .from(agent)
+        .where(and(eq(agent.id, agentId), eq(agent.orgId, orgId)));
+      if (!row) throw new AppError("NOT_FOUND", "Agent not found");
+      return {
+        id: row.id,
+        slug: row.slug,
+        revision: row.draftRevision,
+        config: parseAgentConfig(row.draftConfig),
+      };
+    },
+
+    async revisions(agentId: string) {
+      authorize(ctx, "agents:write");
+      return db
+        .select({
+          revision: draftRevision.revision,
+          author: draftRevision.author,
+          createdAt: draftRevision.createdAt,
+        })
+        .from(draftRevision)
+        .where(and(eq(draftRevision.agentId, agentId), eq(draftRevision.orgId, orgId)))
+        .orderBy(desc(draftRevision.revision));
     },
 
     /** Stores a frozen snapshot as the next version number. The unique (agent, number) index rejects races. */

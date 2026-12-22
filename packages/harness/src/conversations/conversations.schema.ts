@@ -16,9 +16,8 @@ export const conversation = pgTable(
     agentId: text("agent_id")
       .notNull()
       .references(() => agent.id, { onDelete: "cascade" }),
-    agentVersionId: text("agent_version_id")
-      .notNull()
-      .references(() => agentVersion.id),
+    // Null for playground conversations, which run an unfrozen draft.
+    agentVersionId: text("agent_version_id").references(() => agentVersion.id),
     channel: text("channel").notNull(),
     visitorId: text("visitor_id"),
     userId: text("user_id"),

@@ -33,6 +33,25 @@ describe("agents repo", () => {
     expect(v2.number).toBe(2);
   });
 
+  test("every draft save is kept as a revision; analysts cannot read drafts", async () => {
+    const repo = agentsRepo(db, adminCtx(orgA));
+    await repo.saveDraft("support", draft("Revision A."));
+    await repo.saveDraft("support", draft("Revision B."));
+    const saved = await repo.getDraft(agentId);
+    expect(saved.config.instructions).toBe("Revision B.");
+    expect((await repo.revisions(agentId)).slice(0, 2).map((r) => [r.revision, r.author])).toEqual([
+      [saved.revision, "user:test-user"],
+      [saved.revision - 1, "user:test-user"],
+    ]);
+    expect((await repo.list()).find((a) => a.id === agentId)?.draftRevision).toBe(saved.revision);
+    const analyst = agentsRepo(db, {
+      principal: { kind: "user", userId: "u", orgId: orgA, role: "analyst" },
+      requestId: "t",
+    });
+    const error = await analyst.getDraft(agentId).catch((e: unknown) => e);
+    expect(isAppError(error) && error.code).toBe("FORBIDDEN");
+  });
+
   test("live traffic reads the frozen version, not the draft", async () => {
     const repo = agentsRepo(db, adminCtx(orgA));
     await repo.saveDraft("support", draft("Unpublished edit."));

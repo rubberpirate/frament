@@ -338,3 +338,11 @@ new version (`@2`) next to the old one; agents opt in through a config change, w
 One mandatory failure already means "cannot publish", so the runner runs mandatory cases first and stops at the first mandatory
 failure (the rest are recorded as "not run", and count as failed). A bad candidate is rejected after a few model calls instead of
 spending the whole quota.
+
+## Phase 6 — Agent Studio
+
+### Draft revisions
+Every time a draft is saved (by the Studio, the config editor or the seed script) the previous text is not overwritten silently:
+the save is appended to `draft_revision` with a number, the author and the full config. The agent's `draft_revision` counter says
+which one is current. This gives an audit trail of who changed what, and lets an admin restore an earlier draft. Drafts still never
+affect live traffic: only publishing a frozen version does.

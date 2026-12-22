@@ -29,10 +29,31 @@ export const agent = pgTable(
     name: text("name").notNull(),
     audience: text("audience", { enum: ["public", "internal"] }).notNull(),
     draftConfig: jsonb("draft_config").notNull(),
+    /** Increments on every draft save; each save is kept in draft_revision. */
+    draftRevision: integer("draft_revision").notNull().default(0),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (t) => [uniqueIndex("agent_org_slug_idx").on(t.orgId, t.slug)],
+);
+
+/** Append-only history of draft saves, so every change can be inspected and an earlier draft restored. */
+export const draftRevision = pgTable(
+  "draft_revision",
+  {
+    id: id(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    agentId: text("agent_id")
+      .notNull()
+      .references(() => agent.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    config: jsonb("config").notNull(),
+    author: text("author").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("draft_revision_agent_idx").on(t.agentId, t.revision)],
 );
 
 /** Immutable snapshot of a config plus everything it resolved to (model id, tools, knowledge versions). */
