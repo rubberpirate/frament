@@ -1,4 +1,4 @@
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { AppError } from "../errors.ts";
 
@@ -11,7 +11,7 @@ export type BlobStore = {
 
 const SAFE_KEY = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/;
 
-/** Filesystem-backed store (a Docker volume in production). An S3 store would implement the same three methods. */
+/** Filesystem-backed store (node:fs so it also runs inside Next.js on Node) (a Docker volume in production). An S3 store would implement the same three methods. */
 export function createFsBlobStore(rootDir: string): BlobStore {
   const root = resolve(rootDir);
   const pathFor = (key: string) => {
@@ -26,11 +26,15 @@ export function createFsBlobStore(rootDir: string): BlobStore {
     async put(key, bytes) {
       const path = pathFor(key);
       await mkdir(dirname(path), { recursive: true });
-      await Bun.write(path, bytes);
+      await writeFile(path, bytes);
     },
     async get(key) {
-      const file = Bun.file(pathFor(key));
-      return (await file.exists()) ? new Uint8Array(await file.arrayBuffer()) : null;
+      try {
+        return new Uint8Array(await readFile(pathFor(key)));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+        throw error;
+      }
     },
     async delete(key) {
       await rm(pathFor(key), { force: true });

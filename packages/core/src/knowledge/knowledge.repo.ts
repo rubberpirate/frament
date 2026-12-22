@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../data/db.ts";
 import { AppError } from "../errors.ts";
@@ -10,7 +11,7 @@ import { mimeTypeFor, parseDocument, type SupportedType } from "./parse.ts";
 
 export type KnowledgeDeps = { db: Db; blobs: BlobStore; embedder: Embedder };
 
-const sha256 = (bytes: Uint8Array) => new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Org-scoped knowledge management. Ingestion is split in two so the slow half can run in a background job. */
 export function knowledgeRepo({ db, blobs, embedder }: KnowledgeDeps, ctx: RequestContext) {
