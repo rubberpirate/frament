@@ -25,7 +25,8 @@
     "kb:seed": "bun run scripts/kb-seed.ts",
     "kb:search": "bun run scripts/kb-search.ts",
     "agents:seed": "bun run scripts/agents-seed.ts",
-    "release": "bun run scripts/release.ts"
+    "release": "bun run scripts/release.ts",
+    "eval": "bun run scripts/eval.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
