@@ -17,5 +17,13 @@ export {
   SalesState,
   stateForPrompt,
 } from "./sales/state.ts";
+export {
+  ConversationSummary,
+  defineSummarizeJob,
+  handleSummarize,
+  SummarizePayload,
+  summarizeConversation,
+  transcript,
+} from "./sales/summarize.ts";
 export { qualificationSkill, salesTools } from "./sales/tools.ts";
 export { escalationSkill, supportTools } from "./support/escalate.ts";

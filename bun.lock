@@ -39,6 +39,7 @@
       "name": "@repo/worker",
       "version": "0.0.0",
       "dependencies": {
+        "@repo/capabilities": "workspace:*",
         "@repo/core": "workspace:*",
       },
     },

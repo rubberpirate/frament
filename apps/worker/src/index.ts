@@ -1,4 +1,5 @@
 // Background worker: consumes durable jobs from Postgres. Run with `bun run worker`.
+import { defineSummarizeJob, handleSummarize } from "@repo/capabilities";
 import {
   createDb,
   createFsBlobStore,
@@ -13,9 +14,11 @@ import {
 const env = loadEnv();
 const { db, pool } = createDb(env.DATABASE_URL);
 const queue = createJobQueue(env.DATABASE_URL);
-const deps = { db, blobs: createFsBlobStore(env.BLOB_DIR), embedder: createModels(env).embedder() };
+const models = createModels(env);
+const deps = { db, blobs: createFsBlobStore(env.BLOB_DIR), embedder: models.embedder() };
 
 await defineIngestJob(queue).work(handleIngest(deps));
+await defineSummarizeJob(queue).work(handleSummarize({ db, model: models.chat("chat-fast").model }));
 console.log(`[worker] listening for jobs on ${redactUrl(env.DATABASE_URL)}`);
 
 let stopping = false;
