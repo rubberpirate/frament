@@ -152,6 +152,15 @@ export function knowledgeRepo({ db, blobs, embedder }: KnowledgeDeps, ctx: Reque
       return rows.map((r) => r.id);
     },
 
+    /** The org's collections, for pickers such as the Studio catalog. */
+    async listCollections() {
+      return db
+        .select({ slug: knowledgeCollection.slug, name: knowledgeCollection.name })
+        .from(knowledgeCollection)
+        .where(eq(knowledgeCollection.orgId, orgId))
+        .orderBy(knowledgeCollection.slug);
+    },
+
     /** Collection slugs (as written in agent configs) → ids, rejecting unknown slugs instead of freezing no knowledge. */
     async collectionIdsBySlug(slugs: string[]): Promise<string[]> {
       if (slugs.length === 0) return [];

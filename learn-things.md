@@ -346,3 +346,9 @@ Every time a draft is saved (by the Studio, the config editor or the seed script
 the save is appended to `draft_revision` with a number, the author and the full config. The agent's `draft_revision` counter says
 which one is current. This gives an audit trail of who changed what, and lets an admin restore an earlier draft. Drafts still never
 affect live traffic: only publishing a frozen version does.
+
+### Constrained decoding
+When the Studio asks the model for an agent config, the tool's input schema only allows tool and skill ids that exist in the catalog
+(`z.enum` of the real ids). The model literally cannot produce a capability we didn't write: an unknown id fails validation before any
+draft is saved. The server checks again on save (catalog membership, known knowledge collections, and a ban on giving a customer agent
+the Studio's own tools). The schema is the guardrail; the prompt only explains the job.

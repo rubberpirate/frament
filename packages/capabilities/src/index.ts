@@ -28,4 +28,5 @@ export {
   transcript,
 } from "./sales/summarize.ts";
 export { qualificationSkill, salesTools } from "./sales/tools.ts";
+export { builderSkill, openStudioConversation, studioTools } from "./studio/tools.ts";
 export { escalationSkill, supportTools } from "./support/escalate.ts";
