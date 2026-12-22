@@ -254,7 +254,7 @@ function AssistantMessage(props: {
     .filter(isTextUIPart)
     .map((p) => p.text)
     .join(" ");
-  const cited = new Set([...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+  const cited = new Set([...normalizeCitations(text).matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
   const shown = sources.filter((s) => cited.has(s.ref));
 
   return (
