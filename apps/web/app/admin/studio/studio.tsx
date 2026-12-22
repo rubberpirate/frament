@@ -15,6 +15,7 @@ type Draft = {
   evalCases?: unknown[];
   live?: { number: number; config: unknown } | null;
   versions?: Version[];
+  collections?: { slug: string; name: string }[];
 };
 
 const textOf = (m: UIMessage) =>
@@ -219,7 +220,56 @@ function DraftPanel(props: {
         {draft.live ? ` · live v${draft.live.number}` : " · not published"}
       </p>
       {draft.live && (
-        <p>Diff vs live: {diffKeys.length === 0 ? "no top-level changes" : diffKeys.join(", ")}</p>
+        <div>
+          <p>Diff vs live: {diffKeys.length === 0 ? "no top-level changes" : diffKeys.join(", ")}</p>
+          {diffKeys.map((key) => (
+            <details key={key}>
+              <summary>{key}</summary>
+              <pre>
+                {JSON.stringify(
+                  {
+                    live: (draft.live?.config as Record<string, unknown> | undefined)?.[key],
+                    draft: (draft.config as Record<string, unknown>)[key],
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+            </details>
+          ))}
+        </div>
+      )}
+      {draft.collections && draft.collections.length > 0 && (
+        <fieldset>
+          <legend>Knowledge collections</legend>
+          {draft.collections.map((collection) => {
+            const selected = (
+              (draft.config as { knowledge?: { collectionIds?: string[] } }).knowledge?.collectionIds ?? []
+            ).includes(collection.slug);
+            return (
+              <label key={collection.slug}>
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  disabled={busy}
+                  onChange={() => {
+                    const config = structuredClone(draft.config) as {
+                      knowledge?: { collectionIds?: string[] };
+                    };
+                    const current = new Set(config.knowledge?.collectionIds ?? []);
+                    if (current.has(collection.slug)) current.delete(collection.slug);
+                    else current.add(collection.slug);
+                    config.knowledge = { ...config.knowledge, collectionIds: [...current] };
+                    setConfigText(JSON.stringify(config, null, 2));
+                    props.onDraft({ ...draft, config });
+                  }}
+                />
+                {collection.name} ({collection.slug})
+              </label>
+            );
+          })}
+          <p>Tick a collection, then Save draft.</p>
+        </fieldset>
       )}
       <label>
         Config JSON

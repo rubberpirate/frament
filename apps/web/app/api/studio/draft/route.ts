@@ -45,6 +45,10 @@ export const GET = route(async (req) => {
     evalCases: (await agents.evalCases(agentId)) ?? [],
     live: live ? { number: live.version.number, config: live.version.config } : null,
     versions: await agents.versions(agentId),
+    collections: await knowledgeRepo(
+      { db: server.db, blobs: createFsBlobStore(server.env.BLOB_DIR), embedder: server.models.embedder() },
+      ctx,
+    ).listCollections(),
   });
 });
 
