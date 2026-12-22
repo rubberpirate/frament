@@ -85,6 +85,11 @@ export async function runAgent(input: RunAgentInput) {
     temperature: config.model.temperature,
     maxOutputTokens: config.model.maxOutputTokens,
     stopWhen: isStepCount(config.policies.maxSteps),
+    // The last allowed step has no tools, so a model that keeps searching still ends the turn with an answer.
+    prepareStep: ({ stepNumber }) =>
+      stepNumber > 0 && stepNumber >= config.policies.maxSteps - 1
+        ? { toolChoice: "none" as const }
+        : undefined,
     abortSignal,
     onStepEnd: async () => {
       stepCount += 1;

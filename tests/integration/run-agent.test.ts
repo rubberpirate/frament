@@ -126,6 +126,17 @@ describe("runAgent", () => {
     });
   });
 
+  test("the last allowed step runs without tools, so the turn ends with an answer", async () => {
+    const limited = { ...config, policies: { ...config.policies, maxSteps: 2 } };
+    const model = new MockLanguageModelV4({
+      doStream: [toolCallStep({ email: "a@b.co" }), textStep("Here is what I found.")],
+    });
+    const run = await start(model, { config: limited });
+    expect(await settle(run)).toMatchObject({ status: "succeeded", stepCount: 2 });
+    expect(model.doStreamCalls[0]?.toolChoice).toEqual({ type: "auto" });
+    expect(model.doStreamCalls[1]?.toolChoice).toEqual({ type: "none" });
+  });
+
   test("records provider failures as failed runs", async () => {
     const model = new MockLanguageModelV4({
       doStream: async () => {
