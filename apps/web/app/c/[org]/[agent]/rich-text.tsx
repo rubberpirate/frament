@@ -3,6 +3,18 @@ import styles from "./chat.module.css";
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g;
 
+/** Some models cite with CJK brackets (【1】) or groups ([1, 2]); render them all as [n] chips. */
+export function normalizeCitations(text: string): string {
+  return text
+    .replace(/【(\d+)(?:†[^】]*)?】/g, "[$1]")
+    .replace(/\[(\d+(?:\s*,\s*\d+)+)\]/g, (_, refs: string) =>
+      refs
+        .split(",")
+        .map((r) => `[${r.trim()}]`)
+        .join(""),
+    );
+}
+
 function inline(text: string): ReactNode[] {
   return text.split(INLINE).map((piece, i) => {
     const key = `${i}-${piece}`;
@@ -25,7 +37,9 @@ function inline(text: string): ReactNode[] {
  * citations. Everything is rendered as React text, never as HTML.
  */
 export function RichText({ text }: { text: string }) {
-  const blocks = text.trim().split(/\n{2,}/);
+  const blocks = normalizeCitations(text)
+    .trim()
+    .split(/\n{2,}/);
   return (
     <>
       {blocks.map((block, b) => {

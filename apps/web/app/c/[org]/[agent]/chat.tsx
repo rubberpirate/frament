@@ -5,7 +5,7 @@ import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart, type UIM
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./chat.module.css";
 import { ConsentCard } from "./consent-card";
-import { RichText } from "./rich-text";
+import { normalizeCitations, RichText } from "./rich-text";
 
 type Props = { org: string; agent: string; name: string; consentText: string };
 type Outcome = { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } };
