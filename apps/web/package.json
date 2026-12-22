@@ -10,8 +10,13 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.213",
+    "@repo/capabilities": "workspace:*",
     "@repo/core": "workspace:*",
+    "@repo/harness": "workspace:*",
+    "ai": "^7.1.17",
     "better-auth": "^1.7.31",
+    "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",

@@ -39,6 +39,20 @@ export function conversationsRepo(db: Db, ctx: RequestContext) {
       return row;
     },
 
+    /** The caller's own conversation with this agent; anything else is NOT_FOUND. */
+    async getOwned(id: string, agentId: string) {
+      const owner = ownerOf(ctx);
+      const [row] = await db.select().from(conversation).where(scoped(id));
+      const mine =
+        owner &&
+        row &&
+        row.agentId === agentId &&
+        row.visitorId === owner.visitorId &&
+        row.userId === owner.userId;
+      if (!mine) throw new AppError("NOT_FOUND", "Conversation not found");
+      return row;
+    },
+
     async get(id: string) {
       const [row] = await db.select().from(conversation).where(scoped(id));
       if (!row) throw new AppError("NOT_FOUND", "Conversation not found");
