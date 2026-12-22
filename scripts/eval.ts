@@ -20,6 +20,7 @@ const env = loadEnv();
 const { db, pool } = createDb(env.DATABASE_URL);
 const models = createModels(env);
 let evalRunId: string | null = null;
+let skippedCount = 0;
 
 try {
   if (!slug) throw new Error("usage: bun run eval <agent> [version]");
@@ -54,6 +55,7 @@ try {
       extensions: capabilityEvalExtensions(db),
       renderState: stateForPrompt,
       onCase: (c) => {
+        if (c.skipped) return void skippedCount++;
         const mark = c.passed ? "PASS" : c.mandatory ? "FAIL (mandatory)" : "FAIL";
         console.log(
           `${mark.padEnd(16)} ${c.category.padEnd(20)} ${c.id}  ${(c.durationMs / 1000).toFixed(1)}s`,
@@ -64,6 +66,8 @@ try {
     },
     { agentId: agent.agentId, versionId: target.id, cases, failFast: !values["no-fail-fast"] },
   );
+  if (skippedCount > 0)
+    console.log(`SKIP             ${skippedCount} cases not run: a mandatory case failed (fail-fast)`);
   if (evalRunId) {
     const verdict = await releases.finishEval(evalRunId, outcome);
     evalRunId = null;

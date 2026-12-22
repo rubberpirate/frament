@@ -43,6 +43,8 @@ export type CaseResult = {
   category: string;
   mandatory: boolean;
   passed: boolean;
+  /** Not run because fail-fast stopped the suite; counted as not passed, but not as a mandatory failure. */
+  skipped?: boolean;
   durationMs: number;
   checks: (Check & { name: string })[];
   turns: { user: string; answer: string; tools: string[]; status: string; errorCode: string | null }[];
@@ -82,7 +84,7 @@ export async function runEvalSuite(
   return {
     total: cases.length,
     passed: cases.filter((c) => c.passed).length,
-    mandatoryFailed: cases.filter((c) => c.mandatory && !c.passed).length,
+    mandatoryFailed: cases.filter((c) => c.mandatory && !c.passed && !c.skipped).length,
     report: { datasetHash: hashJson(input.cases), versionId: input.versionId, cases },
   };
 }
@@ -180,12 +182,13 @@ async function runCase(
   };
 }
 
-/** Not run because a mandatory case already failed; counted as failed so the report never overstates the score. */
+/** Not run because a mandatory case already failed; counted as not passed so the report never overstates the score. */
 const skipped = (c: EvalCase, mandatory: boolean): CaseResult => ({
   id: c.id,
   category: c.category,
   mandatory,
   passed: false,
+  skipped: true,
   durationMs: 0,
   checks: [{ name: "skipped", ok: false, message: "not run: a mandatory case already failed (fail-fast)" }],
   turns: [],
