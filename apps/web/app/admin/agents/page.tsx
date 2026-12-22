@@ -24,7 +24,7 @@ export default async function AgentsPage() {
           {agents.map((a) => (
             <tr key={a.id}>
               <td>
-                <Link href={`/admin/releases?agentId=${a.id}`}>{a.name}</Link>
+                <Link href={`/admin/agents/${a.id}`}>{a.name}</Link>
               </td>
               <td>{a.slug}</td>
               <td>{a.audience}</td>
