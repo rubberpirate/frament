@@ -1,3 +1,4 @@
+import { langfuseTraceUrl } from "@repo/core";
 import { conversationsRepo, runsRepo } from "@repo/harness";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
@@ -29,11 +30,22 @@ export default async function ConversationDetail({ params }: { params: Promise<{
       </ol>
       <h2>Runs</h2>
       <ul>
-        {runs.map((r) => (
-          <li key={r.id}>
-            {r.status} · {r.modelId} · {r.latencyMs ?? "—"} ms · {r.errorCode ?? "ok"}
-          </li>
-        ))}
+        {runs.map((r) => {
+          const href = r.traceId ? langfuseTraceUrl(r.traceId, server.env.LANGFUSE_BASE_URL) : null;
+          return (
+            <li key={r.id}>
+              {r.status} · {r.modelId} · {r.latencyMs ?? "—"} ms · {r.errorCode ?? "ok"}
+              {href ? (
+                <>
+                  {" · "}
+                  <a href={href} target="_blank" rel="noreferrer">
+                    Langfuse trace
+                  </a>
+                </>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </>
   );
