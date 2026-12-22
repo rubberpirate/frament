@@ -12,6 +12,8 @@ export type ChatTurnInput = {
   catalog: Catalog;
   chatModel: (modelId: string) => { modelId: string; model: LanguageModel };
   agentId: string;
+  /** A specific frozen version (evaluation, playground). Omitted = the live version, as for all customer traffic. */
+  versionId?: string;
   channel: Channel;
   conversationId: string;
   message: { id: string; text: string };
@@ -28,7 +30,10 @@ export type ChatTurnInput = {
  */
 export async function chatTurn(input: ChatTurnInput) {
   const { db, ctx, conversationId, message } = input;
-  const { agent, version } = await agentsRepo(db, ctx).getActive(input.agentId);
+  const agents = agentsRepo(db, ctx);
+  const { agent, version } = input.versionId
+    ? await agents.getVersion(input.agentId, input.versionId)
+    : await agents.getActive(input.agentId);
   authorize(ctx, agent.audience === "public" ? "chat:public" : "chat:internal");
   if (message.text.length > version.config.policies.maxInputChars) {
     throw new AppError(
@@ -84,5 +89,5 @@ export async function chatTurn(input: ChatTurnInput) {
       });
     },
   });
-  return { runId, stream };
+  return { runId, stream, done };
 }

@@ -31,10 +31,12 @@ export const lead = pgTable(
     summary: text("summary"),
     nextAction: text("next_action"),
     sourceConversationId: text("source_conversation_id"),
+    // "" for real leads. Eval/playground runs use their conversation id, so test leads never merge into real ones.
+    sandboxKey: text("sandbox_key").notNull().default(""),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (t) => [uniqueIndex("lead_org_email_idx").on(t.orgId, t.email)],
+  (t) => [uniqueIndex("lead_org_email_idx").on(t.orgId, t.sandboxKey, t.email)],
 );
 
 /** History of a lead: creation, merges, and the old value whenever a field is overwritten. */

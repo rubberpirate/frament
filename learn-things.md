@@ -302,3 +302,29 @@ fails with a rate limit (429), no credit (402), a server error (5xx) or a networ
 is skipped for a minute (a *cooldown*) so we don't keep paying for the same error. A bad request (400) is *not* retried elsewhere: it
 would fail everywhere. This is what LiteLLM does as a proxy; here it is ~40 lines of AI SDK middleware (`wrapLanguageModel`), so no extra
 service to run. Caveat: a fallback to a *different* model changes behaviour, so the frozen version records the whole chain.
+
+### Deterministic evaluations
+An eval case is a scripted conversation plus checks, written in YAML (`agents/<agent>/evals.yaml`). Most checks are
+**deterministic**: "was `sales.save_lead` called?", "does the answer contain $49?", "is `timeline` null on the saved lead?".
+They give the same verdict every time for the same output, so a failure points at a real behaviour change, not at a flaky grader.
+Cases run against one *frozen version*, so the score belongs to exactly that version.
+
+### LLM-as-judge
+Some qualities can't be checked by string matching ("did it admit it doesn't know, politely, and offer a human?"). For those, a
+second model grades the transcript against a written **rubric** and returns a score + reason as structured output. It is used
+sparingly, because a judge is itself a model that can be wrong; mandatory safety checks stay deterministic.
+
+### Fault injection
+To test failure handling, a case can break things on purpose: `faults: { provider: error }` makes every model call fail like an
+outage; `faults: { tools: { knowledge.search: timeout } }` makes a tool hang. The case then checks that the run fails with a typed
+error (`PROVIDER_UNAVAILABLE`, `TOOL_TIMEOUT`) and the visitor gets a graceful answer, instead of a crash.
+
+### Sandboxed side effects
+Evals run real tools in the real org (they need its knowledge base), so `sales.save_lead` really writes. In the `eval` and
+`playground` channels the lead gets a **sandbox key** (the test conversation's id); real leads have an empty key, and the
+uniqueness rule is per key. Test leads can therefore never merge into, or overwrite, a real customer's lead.
+
+### Harness extensions (keeping business logic out of the harness)
+The runner and generic checks live in the harness and know nothing about leads. Capabilities plug in what is business-specific:
+an *action* (`sales.consent` = the visitor submits the consent form between turns) and *assertions* (`lead_count`,
+`lead_field_is_null`, `cites_source`). Same pattern as tools: the platform defines the contract, the capability fills it in.

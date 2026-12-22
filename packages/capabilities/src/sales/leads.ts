@@ -88,7 +88,9 @@ export function leadsRepo(db: Db, ctx: RequestContext) {
       qualification: Qualification;
       consent: Consent;
       sourceConversationId: string | null;
+      sandboxKey?: string;
     }): Promise<{ leadId: string; created: boolean }> {
+      const sandboxKey = input.sandboxKey ?? "";
       const { email, ...contact } = input.contact;
       const fields: LeadFields = { ...contact, ...input.qualification };
 
@@ -101,6 +103,7 @@ export function leadsRepo(db: Db, ctx: RequestContext) {
             ...fields,
             consent: input.consent,
             sourceConversationId: input.sourceConversationId,
+            sandboxKey,
           })
           .onConflictDoNothing()
           .returning({ id: lead.id });
@@ -112,7 +115,7 @@ export function leadsRepo(db: Db, ctx: RequestContext) {
         const [existing] = await tx
           .select()
           .from(lead)
-          .where(and(eq(lead.orgId, orgId), eq(lead.email, email)))
+          .where(and(eq(lead.orgId, orgId), eq(lead.sandboxKey, sandboxKey), eq(lead.email, email)))
           .for("update");
         if (!existing) throw new Error("lead conflict without existing row");
         const { merged, changes } = mergeLead(existing, fields);

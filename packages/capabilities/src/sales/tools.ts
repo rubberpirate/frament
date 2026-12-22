@@ -72,6 +72,7 @@ export function salesTools(db: Db) {
         qualification: Qualification.parse(input),
         consent: state.consent,
         sourceConversationId: conversationId,
+        sandboxKey: tc.channel === "eval" || tc.channel === "playground" ? conversationId : "",
       });
       await conversationsRepo(db, tc.ctx).patchState(conversationId, { leadId });
       return { saved: true, updatedExisting: !created };

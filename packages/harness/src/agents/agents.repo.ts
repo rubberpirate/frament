@@ -97,17 +97,43 @@ export function agentsRepo(db: Db, ctx: RequestContext) {
         .innerJoin(agentVersion, eq(agentVersion.id, deployment.activeVersionId))
         .where(and(eq(deployment.agentId, agentId), eq(deployment.orgId, orgId)));
       if (!row) throw new AppError("NOT_FOUND", "Agent has no published version");
-      const { agent: a, version: v } = row;
-      return {
-        agent: { id: a.id, orgId: a.orgId, slug: a.slug, name: a.name, audience: a.audience },
-        version: {
-          id: v.id,
-          number: v.number,
-          configHash: v.configHash,
-          config: parseAgentConfig(v.config),
-          resolved: ResolvedVersion.parse(v.resolved),
-        },
-      };
+      return toActive(row);
+    },
+
+    /** A specific frozen version, live or not (evaluation, playground). */
+    async getVersion(agentId: string, versionId: string): Promise<ActiveVersion> {
+      const [row] = await db
+        .select({ agent, version: agentVersion })
+        .from(agentVersion)
+        .innerJoin(agent, eq(agent.id, agentVersion.agentId))
+        .where(
+          and(
+            eq(agentVersion.id, versionId),
+            eq(agentVersion.agentId, agentId),
+            eq(agentVersion.orgId, orgId),
+          ),
+        );
+      if (!row) throw new AppError("NOT_FOUND", "Agent version not found");
+      return toActive(row);
+    },
+  };
+}
+
+function toActive({
+  agent: a,
+  version: v,
+}: {
+  agent: typeof agent.$inferSelect;
+  version: typeof agentVersion.$inferSelect;
+}): ActiveVersion {
+  return {
+    agent: { id: a.id, orgId: a.orgId, slug: a.slug, name: a.name, audience: a.audience },
+    version: {
+      id: v.id,
+      number: v.number,
+      configHash: v.configHash,
+      config: parseAgentConfig(v.config),
+      resolved: ResolvedVersion.parse(v.resolved),
     },
   };
 }

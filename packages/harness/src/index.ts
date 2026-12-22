@@ -25,6 +25,24 @@ export {
 export { AgentConfig, type AgentConfigInput, parseAgentConfig } from "./config/agent-config.ts";
 export { type AssembleInput, assembleContext, fenceUntrusted } from "./context/assemble.ts";
 export { conversationsRepo, type StoredMessage } from "./conversations/conversations.repo.ts";
+export {
+  type AssertionDef,
+  BUILTIN_ASSERTIONS,
+  type Check,
+  defineAssertion,
+  partialMatch,
+  type Scope,
+  type TurnTrace,
+} from "./evals/assertions.ts";
+export { type EvalCase, parseDataset } from "./evals/dataset.ts";
+export {
+  type CaseResult,
+  defineAction,
+  type EvalDeps,
+  type EvalExtensions,
+  type EvalReport,
+  runEvalSuite,
+} from "./evals/runner.ts";
 export { EVAL_RUN_STATUSES, RELEASE_ACTIONS, type ReleaseAction } from "./releases/releases.schema.ts";
 export { type EvalOutcome, evalPassed, releasesRepo } from "./releases/releases.ts";
 export { runsRepo } from "./runs/runs.repo.ts";
