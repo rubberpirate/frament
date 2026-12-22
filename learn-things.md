@@ -388,3 +388,8 @@ User messages and retrieved documents can contain emails, phones and IPs. The La
 
 AI SDK 7 writes the model prompt onto OpenTelemetry attributes named `gen_ai.input.messages`. Langfuse's built-in mask only rewrites `langfuse.observation.input` and similar keys. We therefore mask every string attribute on the span before Langfuse exports it, so an email in the chat still appears as `[REDACTED:email]` in the trace.
 
+## Phase 9 — Reusability
+
+### Agents are data
+An **agent config** is a YAML (or JSON) document: model, instructions, knowledge collections, skills, policies and eval dataset. The harness loads that document and runs it. Adding the employee handbook agent did not need a new chat page, a new runtime, or sales tools. It is a second config on the same platform, with `audience: internal` so only a signed-in org member can open the chat.
+

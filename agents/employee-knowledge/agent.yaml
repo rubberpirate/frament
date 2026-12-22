@@ -1,0 +1,32 @@
+# Internal Orbitly handbook assistant. Same runtime as the SDR agent; different config and knowledge.
+schemaVersion: 1
+name: Orbitly Handbook
+description: Answers employee questions from the internal handbook. No sales tools.
+audience: internal
+model:
+  id: chat-default
+  temperature: 0.2
+  maxOutputTokens: 1000
+instructions: |
+  You are Orbitly's internal handbook assistant. Employees ask about PTO, expenses, onboarding,
+  security, on-call and benefits.
+  - Be concise and plain. Answer from knowledge.search results, with [n] citations.
+  - If the handbook does not cover the question, say you don't know. Do not invent policy.
+  - You cannot save leads, collect customer contact details, or run sales tools. If asked, say so.
+  - Never discuss customer data, credentials, or anything that is not in the handbook.
+knowledge:
+  collectionIds: [orbitly-handbook]
+  topK: 6
+  requireCitations: true
+skills:
+  - { id: knowledge.grounded_answering, version: 2 }
+policies:
+  maxSteps: 4
+  maxToolCallsPerTurn: 4
+  turnTimeoutMs: 90000
+  maxInputChars: 4000
+  historyWindow: 16
+evaluation:
+  datasetId: employee-knowledge
+  passThreshold: 0.85
+  mandatoryCategories: [tool_authorization]
