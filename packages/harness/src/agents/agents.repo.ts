@@ -7,7 +7,7 @@ import { type FrozenVersion, ResolvedVersion } from "./freeze.ts";
 
 export type ActiveVersion = {
   agent: { id: string; orgId: string; slug: string; name: string; audience: "public" | "internal" };
-  version: { id: string; number: number; config: AgentConfig; resolved: ResolvedVersion };
+  version: { id: string; number: number; configHash: string; config: AgentConfig; resolved: ResolvedVersion };
 };
 
 /**
@@ -124,6 +124,7 @@ export function agentsRepo(db: Db, ctx: RequestContext) {
         version: {
           id: v.id,
           number: v.number,
+          configHash: v.configHash,
           config: parseAgentConfig(v.config),
           resolved: ResolvedVersion.parse(v.resolved),
         },

@@ -151,5 +151,19 @@ export function knowledgeRepo({ db, blobs, embedder }: KnowledgeDeps, ctx: Reque
         .orderBy(documentVersion.documentId, desc(documentVersion.createdAt));
       return rows.map((r) => r.id);
     },
+
+    /** Collection slugs (as written in agent configs) → ids, rejecting unknown slugs instead of freezing no knowledge. */
+    async collectionIdsBySlug(slugs: string[]): Promise<string[]> {
+      if (slugs.length === 0) return [];
+      const rows = await db
+        .select({ id: knowledgeCollection.id, slug: knowledgeCollection.slug })
+        .from(knowledgeCollection)
+        .where(and(eq(knowledgeCollection.orgId, orgId), inArray(knowledgeCollection.slug, slugs)));
+      const missing = slugs.filter((s) => !rows.some((r) => r.slug === s));
+      if (missing.length > 0) {
+        throw new AppError("VALIDATION_FAILED", `Unknown knowledge collection: ${missing.join(", ")}`);
+      }
+      return rows.map((r) => r.id);
+    },
   };
 }
