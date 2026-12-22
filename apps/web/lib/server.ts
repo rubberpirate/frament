@@ -1,4 +1,4 @@
-import { createCapabilityCatalog, defineSummarizeJob } from "@repo/capabilities";
+import { createCapabilityCatalog, defineEvalJob, defineSummarizeJob } from "@repo/capabilities";
 import {
   createAuth,
   createDb,
@@ -17,7 +17,15 @@ function init() {
   const models = createModels(env);
   const embedder = models.embedder();
   const queue = createJobQueue(env.DATABASE_URL);
-  return { env, db, pool, auth, models, embedder, jobs: { summarize: defineSummarizeJob(queue) } };
+  return {
+    env,
+    db,
+    pool,
+    auth,
+    models,
+    embedder,
+    jobs: { summarize: defineSummarizeJob(queue), eval: defineEvalJob(queue) },
+  };
 }
 
 // Next dev re-evaluates modules on every edit; caching on globalThis avoids leaking a new DB pool each time.

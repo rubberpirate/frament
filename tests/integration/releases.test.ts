@@ -95,6 +95,14 @@ describe("release gate", () => {
     expect(await code(releases.rollback(agentId))).toBe("FORBIDDEN");
   });
 
+  test("latestEval returns the most recent run for a version", async () => {
+    const releases = releasesRepo(db, admin);
+    const { id } = await releases.createCandidate(agentId, await freeze("Latest eval."));
+    const runId = await releases.startEval(id);
+    await releases.finishEval(runId, { total: 1, passed: 1, mandatoryFailed: 0, report: [] });
+    expect(await releases.latestEval(id)).toMatchObject({ id: runId, status: "completed", passed: 1 });
+  });
+
   test("another org gets 404 for every release action", async () => {
     const other = releasesRepo(db, adminCtx(orgB));
     expect(await code(other.startEval(v1))).toBe("NOT_FOUND");

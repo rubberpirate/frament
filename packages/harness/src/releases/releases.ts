@@ -172,6 +172,23 @@ export function releasesRepo(db: Db, ctx: RequestContext, deps: { blobs?: BlobSt
       });
     },
 
+    /** Latest eval run for a version, for the admin UI to poll while a job is running. */
+    async latestEval(versionId: string) {
+      authorize(ctx, "evals:read");
+      const [version] = await db
+        .select({ id: agentVersion.id })
+        .from(agentVersion)
+        .where(and(eq(agentVersion.id, versionId), eq(agentVersion.orgId, orgId)));
+      if (!version) throw new AppError("NOT_FOUND", "Agent version not found");
+      const [run] = await db
+        .select()
+        .from(evalRun)
+        .where(and(eq(evalRun.agentVersionId, versionId), eq(evalRun.orgId, orgId)))
+        .orderBy(desc(evalRun.startedAt))
+        .limit(1);
+      return run ?? null;
+    },
+
     /** The JSON artifact stored when a version was published, or null. */
     async artifact(versionId: string): Promise<Uint8Array | null> {
       authorize(ctx, "evals:read");

@@ -1,5 +1,14 @@
 // Background worker: consumes durable jobs from Postgres. Run with `bun run worker`.
-import { defineSummarizeJob, handleSummarize } from "@repo/capabilities";
+import path from "node:path";
+import {
+  capabilityEvalExtensions,
+  createCapabilityCatalog,
+  defineEvalJob,
+  defineSummarizeJob,
+  handleEval,
+  handleSummarize,
+  stateForPrompt,
+} from "@repo/capabilities";
 import {
   createDb,
   createFsBlobStore,
@@ -9,6 +18,7 @@ import {
   handleIngest,
   loadEnv,
   redactUrl,
+  retrieve,
 } from "@repo/core";
 
 const env = loadEnv();
@@ -19,6 +29,17 @@ const deps = { db, blobs: createFsBlobStore(env.BLOB_DIR), embedder: models.embe
 
 await defineIngestJob(queue).work(handleIngest(deps));
 await defineSummarizeJob(queue).work(handleSummarize({ db, model: models.chat("chat-fast").model }));
+await defineEvalJob(queue).work(
+  handleEval({
+    db,
+    catalog: createCapabilityCatalog({ db, search: (c, input) => retrieve(db, c, deps.embedder, input) }),
+    chatModel: models.chat,
+    judge: models.chat("chat-fast").model,
+    extensions: capabilityEvalExtensions(db),
+    renderState: stateForPrompt,
+    agentsDir: path.resolve(import.meta.dir, "../../..", "agents"),
+  }),
+);
 console.log(`[worker] listening for jobs on ${redactUrl(env.DATABASE_URL)}`);
 
 let stopping = false;

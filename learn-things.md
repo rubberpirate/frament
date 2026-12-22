@@ -358,3 +358,8 @@ An evaluation is only meaningful if the cases cannot change after the candidate 
 `agents/<id>/evals.yaml`; Studio-built agents store them on the draft. Creating a candidate copies those cases onto the frozen
 version. Later draft edits, or a YAML file change, do not change what that version is judged on. If a version has no frozen cases,
 the runner still falls back to the YAML dataset so older candidates keep working.
+
+### Background evaluation jobs
+A full eval suite is dozens of model calls and can take several minutes, which is too long for an HTTP request. The admin UI
+starts the run, records an `eval_run`, and enqueues a durable job. The worker picks it up, runs the cases, and writes the verdict.
+The page polls until the run finishes. If the worker crashes, the run is marked errored so the version is not stuck in `evaluating`.
