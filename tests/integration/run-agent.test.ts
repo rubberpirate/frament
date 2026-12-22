@@ -109,8 +109,8 @@ describe("runAgent", () => {
     expect(row?.toolCalls[0]).toMatchObject({
       toolName: "crm_lookup",
       status: "ok",
-      input: { email: "[email]" },
-      output: { ok: true, data: { found: true, email: "[email]" } },
+      input: { email: "[REDACTED:email]" },
+      output: { ok: true, data: { found: true, email: "[REDACTED:email]" } },
     });
   });
 
