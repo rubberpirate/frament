@@ -41,6 +41,16 @@ describe("model registry", () => {
     expect(models.chat("groq:openai/gpt-oss-120b").modelId).toBe("groq:openai/gpt-oss-120b");
   });
 
+  test("fallback chains and multiple keys build one wrapped model; keyless chain entries are skipped", () => {
+    const multi = createModels({ ...env, GROQ_API_KEY: "gsk-1, gsk-2" });
+    const chain = "groq:openai/gpt-oss-120b,openrouter:z-ai/glm-5.3:free";
+    expect(multi.resolveChatId(` ${chain.replace(",", " , ")} `)).toBe(chain);
+    expect(multi.chat(chain).modelId).toBe(chain);
+    expect(() => multi.resolveChatId("groq:a,openai:b")).toThrow(
+      expect.objectContaining({ code: "VALIDATION_FAILED" }),
+    );
+  });
+
   test("a model whose provider has no API key is a configuration error", () => {
     expect(() => models.chat("openrouter:z-ai/glm-5.3:free")).toThrow(
       expect.objectContaining({ code: "CONFIG_INVALID", message: "OPENROUTER_API_KEY is not set" }),

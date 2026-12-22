@@ -295,3 +295,10 @@ rolling back just swap that pointer inside a transaction (keeping `previous_vers
 ### Audit trail
 Every lifecycle step writes an append-only `release_event` row: what happened, to which version, and who did it (`user:<id>`).
 That answers "who published this and when?" and is how reviewers can see that approval was a recorded human decision.
+
+### Model routing & fallback
+One "model" can be served through several **routes**: several API keys for the same provider, then other providers. If a call
+fails with a rate limit (429), no credit (402), a server error (5xx) or a network error, the next route is tried, and the failed one
+is skipped for a minute (a *cooldown*) so we don't keep paying for the same error. A bad request (400) is *not* retried elsewhere: it
+would fail everywhere. This is what LiteLLM does as a proxy; here it is ~40 lines of AI SDK middleware (`wrapLanguageModel`), so no extra
+service to run. Caveat: a fallback to a *different* model changes behaviour, so the frozen version records the whole chain.
