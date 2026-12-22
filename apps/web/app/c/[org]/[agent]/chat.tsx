@@ -279,6 +279,7 @@ function friendlyError(error: Error): string {
     const body = JSON.parse(error.message) as { error?: { code?: string; message?: string } };
     if (body.error?.code === "VALIDATION_FAILED") return body.error.message ?? "That message can't be sent.";
     if (body.error?.code === "CONFLICT") return "That message was already sent.";
+    if (body.error?.code === "RATE_LIMITED") return "You're sending messages quickly. Please wait a moment.";
   } catch {}
   return "The assistant couldn't answer just now.";
 }

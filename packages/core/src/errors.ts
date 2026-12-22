@@ -9,7 +9,8 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
-  | "INVALID_MODEL_OUTPUT";
+  | "INVALID_MODEL_OUTPUT"
+  | "RATE_LIMITED";
 
 export class AppError extends Error {
   readonly code: ErrorCode;

@@ -10,6 +10,7 @@ const STATUS: Record<ErrorCode, number> = {
   NOT_FOUND: 404,
   CONFLICT: 409,
   INVALID_MODEL_OUTPUT: 502,
+  RATE_LIMITED: 429,
 };
 
 export async function requireContext(req: Request): Promise<RequestContext> {

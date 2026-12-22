@@ -31,5 +31,6 @@ export {
 export { type RetrievedChunk, type RetrieveInput, retrieve } from "./knowledge/retrieve.ts";
 export { decrypt, type Encrypted, encrypt, importMasterKey } from "./security/crypto.ts";
 export { maskPii } from "./security/mask.ts";
+export { createRateLimiter } from "./security/rate-limit.ts";
 export { secretsRepo } from "./security/secrets.repo.ts";
 export { type BlobStore, createFsBlobStore } from "./storage/blob-store.ts";

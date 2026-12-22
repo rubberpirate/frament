@@ -4,7 +4,7 @@ import { chatTurn, conversationsRepo } from "@repo/harness";
 import { createUIMessageStreamResponse } from "ai";
 import { z } from "zod";
 import { parseBody, route } from "@/lib/api";
-import { chatContext } from "@/lib/chat";
+import { chatContext, limitChat } from "@/lib/chat";
 import { server } from "@/lib/server";
 
 type Params = { params: Promise<{ org: string; agent: string }> };
@@ -17,6 +17,7 @@ const ChatBody = z.object({
 /** One chat turn against the agent's published version, streamed as AI SDK UI message chunks. */
 export const POST = route(async (req, { params }: Params) => {
   const { ctx, channel, agentId } = await chatContext(req, await params);
+  limitChat(req, ctx);
   const body = await parseBody(req, ChatBody);
   const { stream } = await chatTurn({
     db: server.db,
