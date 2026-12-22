@@ -17,11 +17,15 @@ import {
   defineIngestJob,
   handleIngest,
   loadEnv,
+  logger,
   redactUrl,
   retrieve,
+  shutdownTelemetry,
+  startTelemetry,
 } from "@repo/core";
 
 const env = loadEnv();
+await startTelemetry(env);
 const { db, pool } = createDb(env.DATABASE_URL);
 const queue = createJobQueue(env.DATABASE_URL);
 const models = createModels(env);
@@ -40,15 +44,16 @@ await defineEvalJob(queue).work(
     agentsDir: path.resolve(import.meta.dir, "../../..", "agents"),
   }),
 );
-console.log(`[worker] listening for jobs on ${redactUrl(env.DATABASE_URL)}`);
+logger.info({ db: redactUrl(env.DATABASE_URL) }, "worker listening for jobs");
 
 let stopping = false;
 async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
-  console.log(`[worker] ${signal}: finishing active jobs…`);
+  logger.info({ signal }, "finishing active jobs");
   // Graceful stop waits for running handlers; unfinished jobs are retried by pg-boss after expiry.
   await queue.stop();
+  await shutdownTelemetry();
   await pool.end();
   process.exit(0);
 }

@@ -24,6 +24,7 @@ export async function generateStructured<T>(input: StructuredInput<T>): Promise<
         system: input.system,
         prompt,
         abortSignal: input.abortSignal,
+        telemetry: { functionId: "generate-structured" },
       });
       return result.output;
     } catch (error) {

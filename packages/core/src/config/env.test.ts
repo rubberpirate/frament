@@ -24,6 +24,9 @@ describe("loadEnv", () => {
       GROQ_API_KEY: undefined,
       OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1",
       OPENROUTER_API_KEY: undefined,
+      LANGFUSE_PUBLIC_KEY: undefined,
+      LANGFUSE_SECRET_KEY: undefined,
+      LANGFUSE_BASE_URL: "https://cloud.langfuse.com",
       ...valid,
     });
   });

@@ -1,5 +1,6 @@
 import { PgBoss } from "pg-boss";
 import type { z } from "zod";
+import { logger } from "../observability/logger.ts";
 
 export type JobOptions = { retryLimit: number; expireInSeconds: number };
 
@@ -14,7 +15,7 @@ export type JobQueue = ReturnType<typeof createJobQueue>;
 export function createJobQueue(databaseUrl: string) {
   const boss = new PgBoss({ connectionString: databaseUrl, schema: "pgboss" });
   // Without a listener an emitted 'error' would crash the process; pg-boss retries internally.
-  boss.on("error", (error) => console.error(`[jobs] ${error.message}`));
+  boss.on("error", (error) => logger.error({ err: error.message }, "job queue error"));
   let started: Promise<unknown> | undefined;
   const start = () => {
     started ??= boss.start();

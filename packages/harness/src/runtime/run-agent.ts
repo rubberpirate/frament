@@ -1,4 +1,12 @@
-import { authorize, type Db, type RequestContext } from "@repo/core";
+import {
+  authorize,
+  currentTraceId,
+  type Db,
+  flushTelemetry,
+  logger,
+  type RequestContext,
+  withTraceContext,
+} from "@repo/core";
 import { APICallError, isStepCount, type LanguageModel, type ModelMessage, RetryError, streamText } from "ai";
 import type { Channel, ResolvedCapabilities } from "../catalog/catalog.ts";
 import type { AgentConfig } from "../config/agent-config.ts";
@@ -14,6 +22,7 @@ export type RunAgentInput = {
   config: AgentConfig;
   capabilities: ResolvedCapabilities;
   channel: Channel;
+  agentId?: string | null;
   agentVersionId: string | null;
   conversationId: string | null;
   state: Record<string, unknown> | null;
@@ -23,6 +32,13 @@ export type RunAgentInput = {
   knowledgeVersionIds: string[];
   abortSignal?: AbortSignal;
 };
+
+function principalId(ctx: RequestContext): string {
+  const p = ctx.principal;
+  if (p.kind === "user") return p.userId;
+  if (p.kind === "visitor") return p.visitorId;
+  return p.apiKeyId;
+}
 
 /**
  * Runs one agent turn with every limit enforced in code: step cap, tool budget, turn timeout and output
@@ -71,74 +87,110 @@ export async function runAgent(input: RunAgentInput) {
     settle = { resolve, reject };
   });
   let finished = false;
+  const captureTrace = async () => {
+    const traceId = currentTraceId();
+    if (traceId) await runs.setTraceId(runId, traceId);
+  };
   const finish = async (end: RunEnd) => {
     if (finished) return;
     finished = true;
+    await captureTrace();
     await runs.finish(runId, startedAt, end).then(() => settle?.resolve(end.status), settle?.reject);
+    await flushTelemetry();
   };
 
-  const result = streamText({
-    model: input.model.model,
-    system,
-    messages,
-    tools,
-    temperature: config.model.temperature,
-    maxOutputTokens: config.model.maxOutputTokens,
-    stopWhen: isStepCount(config.policies.maxSteps),
-    // The last allowed step has no tools, so a model that keeps searching still ends the turn with an answer.
-    prepareStep: ({ stepNumber }) =>
-      stepNumber > 0 && stepNumber >= config.policies.maxSteps - 1
-        ? { toolChoice: "none" as const }
-        : undefined,
-    abortSignal,
-    onStepEnd: async () => {
-      stepCount += 1;
-      await runs.heartbeat(runId, stepCount);
-    },
-    onToolExecutionEnd: async ({ toolCall, toolOutput, toolExecutionMs }) => {
-      const outcome: ToolOutcome =
-        toolOutput.type === "tool-result"
-          ? (toolOutput.output as ToolOutcome)
-          : { ok: false, error: { code: "TOOL_FAILED", message: "Tool failed" } };
-      await runs.recordToolCall(runId, {
-        toolCallId: toolCall.toolCallId,
-        toolName: toolCall.toolName,
-        input: toolCall.input,
-        output: outcome,
-        status: outcome.ok ? "ok" : "error",
-        errorCode: outcome.ok ? undefined : outcome.error.code,
-        durationMs: Math.round(toolExecutionMs),
-      });
-    },
-    onEnd: (event) =>
-      finish({
-        status: "succeeded",
-        stepCount: event.steps.length,
-        inputTokens: event.totalUsage.inputTokens,
-        outputTokens: event.totalUsage.outputTokens,
-        stoppedBy: event.stoppedBy,
-      }),
-    onError: ({ error }) => {
-      // Name and message only: provider errors can carry request bodies, which contain user text.
-      const summary =
-        error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "unknown error";
-      console.error(`[run ${runId}] failed: ${summary}`);
-      return finish({
-        status: "failed",
-        stepCount,
-        errorCode:
-          APICallError.isInstance(error) || RetryError.isInstance(error)
-            ? "PROVIDER_UNAVAILABLE"
-            : "INTERNAL",
-      });
-    },
-    onAbort: ({ steps }) =>
-      finish({
-        status: "aborted",
-        stepCount: steps.length,
-        errorCode: timeout.aborted ? "TIMEOUT" : "ABORTED",
-      }),
-  });
+  const runtimeContext = {
+    orgId: ctx.principal.orgId,
+    agentId: input.agentId ?? "",
+    versionId: input.agentVersionId ?? "",
+    conversationId: input.conversationId ?? "",
+    runId,
+  };
 
+  const result = withTraceContext(
+    {
+      userId: principalId(ctx),
+      sessionId: input.conversationId ?? runId,
+      traceName: "agent-run",
+      metadata: runtimeContext,
+    },
+    () =>
+      streamText({
+        model: input.model.model,
+        system,
+        messages,
+        tools,
+        temperature: config.model.temperature,
+        maxOutputTokens: config.model.maxOutputTokens,
+        stopWhen: isStepCount(config.policies.maxSteps),
+        // The last allowed step has no tools, so a model that keeps searching still ends the turn with an answer.
+        prepareStep: ({ stepNumber }) =>
+          stepNumber > 0 && stepNumber >= config.policies.maxSteps - 1
+            ? { toolChoice: "none" as const }
+            : undefined,
+        abortSignal,
+        runtimeContext,
+        telemetry: {
+          functionId: "agent-run",
+          includeRuntimeContext: {
+            orgId: true,
+            agentId: true,
+            versionId: true,
+            conversationId: true,
+            runId: true,
+          },
+        },
+        onStepEnd: async () => {
+          stepCount += 1;
+          await captureTrace();
+          await runs.heartbeat(runId, stepCount);
+        },
+        onToolExecutionEnd: async ({ toolCall, toolOutput, toolExecutionMs }) => {
+          const outcome: ToolOutcome =
+            toolOutput.type === "tool-result"
+              ? (toolOutput.output as ToolOutcome)
+              : { ok: false, error: { code: "TOOL_FAILED", message: "Tool failed" } };
+          await runs.recordToolCall(runId, {
+            toolCallId: toolCall.toolCallId,
+            toolName: toolCall.toolName,
+            input: toolCall.input,
+            output: outcome,
+            status: outcome.ok ? "ok" : "error",
+            errorCode: outcome.ok ? undefined : outcome.error.code,
+            durationMs: Math.round(toolExecutionMs),
+          });
+        },
+        onEnd: (event) =>
+          finish({
+            status: "succeeded",
+            stepCount: event.steps.length,
+            inputTokens: event.totalUsage.inputTokens,
+            outputTokens: event.totalUsage.outputTokens,
+            stoppedBy: event.stoppedBy,
+          }),
+        onError: ({ error }) => {
+          // Name and message only: provider errors can carry request bodies, which contain user text.
+          const summary =
+            error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "unknown error";
+          logger.error({ runId, err: summary }, "run failed");
+          return finish({
+            status: "failed",
+            stepCount,
+            errorCode:
+              APICallError.isInstance(error) || RetryError.isInstance(error)
+                ? "PROVIDER_UNAVAILABLE"
+                : "INTERNAL",
+          });
+        },
+        onAbort: ({ steps }) =>
+          finish({
+            status: "aborted",
+            stepCount: steps.length,
+            errorCode: timeout.aborted ? "TIMEOUT" : "ABORTED",
+          }),
+      }),
+  );
+
+  await captureTrace();
   return { runId, result, done };
 }

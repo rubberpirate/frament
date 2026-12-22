@@ -1,4 +1,4 @@
-import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
+import { AppError, authorize, type Db, logger, type RequestContext, withTraceContext } from "@repo/core";
 import { convertToModelMessages, type LanguageModel, toUIMessageStream, type UIMessage } from "ai";
 import { agentsRepo } from "../agents/agents.repo.ts";
 import { type FreezeDeps, freezeAgentConfig } from "../agents/freeze.ts";
@@ -89,37 +89,57 @@ export async function chatTurn(input: ChatTurnInput) {
   };
   await conversations.addUserMessage(conversationId, { uiId: userMessage.id, parts: userMessage.parts });
 
-  const { runId, result, done } = await runAgent({
-    db,
-    ctx,
-    model: input.chatModel(version.resolved.modelId),
-    config: version.config,
-    capabilities: input.catalog.resolve(version.config),
-    channel: input.channel,
-    agentVersionId: version.id,
-    conversationId,
-    state: input.renderState ? input.renderState(conversation.state) : conversation.state,
-    history: await convertToModelMessages(history, { ignoreIncompleteToolCalls: true }),
-    userText: message.text,
-    knowledgeVersionIds: version.resolved.knowledgeVersionIds,
-  });
-
-  void result.consumeStream();
-  void done
-    .then((status) => input.onSettled?.({ runId, conversationId, status }))
-    .catch((error: unknown) => console.error(`[chat] post-turn work failed for run ${runId}`, error));
-
-  const stream = toUIMessageStream({
-    stream: result.stream,
-    originalMessages: [...history, userMessage],
-    generateMessageId: () => crypto.randomUUID(),
-    onEnd: async ({ responseMessage }) => {
-      await conversations.addAssistantMessage(conversationId, {
-        uiId: responseMessage.id,
-        parts: responseMessage.parts,
-        runId,
-      });
+  return withTraceContext(
+    {
+      sessionId: conversationId,
+      traceName: "chat-turn",
+      metadata: {
+        orgId: ctx.principal.orgId,
+        agentId: agent.id,
+        versionId: version.id ?? "draft",
+        conversationId,
+      },
     },
-  });
-  return { runId, stream, done };
+    async () => {
+      const { runId, result, done } = await runAgent({
+        db,
+        ctx,
+        model: input.chatModel(version.resolved.modelId),
+        config: version.config,
+        capabilities: input.catalog.resolve(version.config),
+        channel: input.channel,
+        agentId: agent.id,
+        agentVersionId: version.id,
+        conversationId,
+        state: input.renderState ? input.renderState(conversation.state) : conversation.state,
+        history: await convertToModelMessages(history, { ignoreIncompleteToolCalls: true }),
+        userText: message.text,
+        knowledgeVersionIds: version.resolved.knowledgeVersionIds,
+      });
+
+      void result.consumeStream();
+      void done
+        .then((status) => input.onSettled?.({ runId, conversationId, status }))
+        .catch((error: unknown) =>
+          logger.error(
+            { runId, err: error instanceof Error ? error.message : "unknown" },
+            "post-turn work failed",
+          ),
+        );
+
+      const stream = toUIMessageStream({
+        stream: result.stream,
+        originalMessages: [...history, userMessage],
+        generateMessageId: () => crypto.randomUUID(),
+        onEnd: async ({ responseMessage }) => {
+          await conversations.addAssistantMessage(conversationId, {
+            uiId: responseMessage.id,
+            parts: responseMessage.parts,
+            runId,
+          });
+        },
+      });
+      return { runId, stream, done };
+    },
+  );
 }

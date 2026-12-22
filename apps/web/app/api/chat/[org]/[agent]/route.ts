@@ -1,7 +1,8 @@
 import { stateForPrompt } from "@repo/capabilities";
-import { AppError } from "@repo/core";
+import { AppError, flushTelemetry } from "@repo/core";
 import { chatTurn, conversationsRepo } from "@repo/harness";
 import { createUIMessageStreamResponse } from "ai";
+import { after } from "next/server";
 import { z } from "zod";
 import { parseBody, route } from "@/lib/api";
 import { chatContext, limitChat } from "@/lib/chat";
@@ -35,6 +36,7 @@ export const POST = route(async (req, { params }: Params) => {
         { singletonKey: conversationId },
       ),
   });
+  after(() => flushTelemetry());
   return createUIMessageStreamResponse({ stream });
 });
 

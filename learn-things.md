@@ -205,7 +205,7 @@ and mark them `interrupted`. These rows power the admin metrics without dependin
 
 ### PII masking
 **PII** (personally identifiable information) means emails, phone numbers and similar data. Before such values reach logs, traces or
-audit rows we replace them with `[email]` / `[phone]`, so debugging data doesn't become a privacy leak.
+audit rows we replace them with `[REDACTED:email]` / `[REDACTED:phone]`, so debugging data doesn't become a privacy leak.
 
 ### Mock language model
 `MockLanguageModelV4` from `ai/test` is a fake model that returns scripted responses (e.g. "call tool X, then say Yes"). Tests of the
@@ -377,3 +377,14 @@ pages; write actions such as publishing stay behind `releases:manage` on the ser
 A design token is a named value such as `--accent` or `--radius-card`. Pages read the token instead of hard-coding a color or
 size. We keep them in `globals.css` and document them in `DESIGN.md`, so the landing page, sign-in, admin, Studio and chat
 share one visual system. The current system is light paper, ink type, dotted surfaces and the painted landscape.
+
+## Phase 8 — Observability
+
+### Traces, spans and generations
+A **trace** is the timeline of one request. **Spans** are the timed steps inside it (the agent turn, a tool call). A **generation** is the span for one model call: prompt, completion, tokens and latency. OpenTelemetry is the standard format; Langfuse is the UI where we inspect those traces. We store the trace id on the `run` row so an admin can jump from a conversation to the matching Langfuse trace.
+
+### Why mask before export
+User messages and retrieved documents can contain emails, phones and IPs. The Langfuse span processor runs `maskPii` before anything leaves the process, and pino redacts the same kinds of fields in logs. Admin metrics still come from our own `run` table, so the product keeps working if Langfuse is down.
+
+AI SDK 7 writes the model prompt onto OpenTelemetry attributes named `gen_ai.input.messages`. Langfuse's built-in mask only rewrites `langfuse.observation.input` and similar keys. We therefore mask every string attribute on the span before Langfuse exports it, so an email in the chat still appears as `[REDACTED:email]` in the trace.
+

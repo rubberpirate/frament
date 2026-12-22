@@ -1,4 +1,11 @@
-import { AppError, type ErrorCode, isAppError, type RequestContext, resolvePrincipal } from "@repo/core";
+import {
+  AppError,
+  type ErrorCode,
+  isAppError,
+  logger,
+  type RequestContext,
+  resolvePrincipal,
+} from "@repo/core";
 import type { z } from "zod";
 import { server } from "./server";
 
@@ -38,7 +45,7 @@ export function route<A extends unknown[]>(fn: (req: Request, ...args: A) => Pro
         const { code, message, details } = error;
         return Response.json({ error: { code, message, details } }, { status: STATUS[code] });
       }
-      console.error(error);
+      logger.error({ err: error instanceof Error ? error.message : "unknown" }, "unhandled route error");
       return Response.json({ error: { code: "INTERNAL", message: "Internal error" } }, { status: 500 });
     }
   };

@@ -29,6 +29,7 @@ export const run = pgTable(
     latencyMs: integer("latency_ms"),
     stoppedBy: text("stopped_by"),
     errorCode: text("error_code"),
+    traceId: text("trace_id"),
     startedAt: timestamp("started_at").defaultNow().notNull(),
     heartbeatAt: timestamp("heartbeat_at").defaultNow().notNull(),
     endedAt: timestamp("ended_at"),

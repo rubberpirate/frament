@@ -1,7 +1,8 @@
 import { stateForPrompt } from "@repo/capabilities";
-import { AppError, authorize } from "@repo/core";
+import { AppError, authorize, flushTelemetry } from "@repo/core";
 import { agentsRepo, chatTurn, conversationsRepo } from "@repo/harness";
 import { createUIMessageStreamResponse } from "ai";
+import { after } from "next/server";
 import { z } from "zod";
 import { parseBody, requireContext, route } from "@/lib/api";
 import { limitChat } from "@/lib/chat";
@@ -34,6 +35,7 @@ export const POST = route(async (req) => {
     message: body.message,
     renderState: stateForPrompt,
   });
+  after(() => flushTelemetry());
   return createUIMessageStreamResponse({ stream });
 });
 

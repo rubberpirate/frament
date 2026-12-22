@@ -79,6 +79,7 @@ Terms are grouped by where they show up. Each phase below also lists the concept
 | **Durable job** | Background work stored in Postgres (pg-boss) that survives restarts and is retried on failure. |
 | **PII** | Personally Identifiable Information (names, emails, phone numbers). It is masked before it reaches logs or traces. |
 | **Trace / span** | A trace is the timeline of one request; spans are its timed sub-steps (model call, tool call, DB query). OpenTelemetry is the standard format and Langfuse is where we view them. |
+| **Generation** | A span that records one model call: prompt, completion, token usage and latency. Langfuse shows these inside a trace. |
 | **Liveness / readiness** | Health checks. *Live* means the process is up. *Ready* means it can serve traffic (DB reachable, migrations applied). |
 | **Migration** | A versioned, ordered database schema change, applied automatically and repeatably. |
 | **CI/CD** | GitHub Actions that run lint, type checks, tests and evals on each push and build release artifacts. |
@@ -341,7 +342,7 @@ flowchart LR
 - **Storage**: `BlobStore { put, get, delete }`, backed by the filesystem (Docker volume) or S3 (`Bun.s3`).
 - **Observability**:
   - `instrumentation.ts` registers OTel with `LangfuseSpanProcessor`. Every AI SDK call passes
-    `experimental_telemetry: { isEnabled: true, metadata: { orgId, agentId, versionId, conversationId, runId } }`.
+    `telemetry: { functionId, includeRuntimeContext }` plus `runtimeContext` (`orgId`, `agentId`, `versionId`, `conversationId`, `runId`). AI SDK 7 replaced `experimental_telemetry`.
   - **PII masking** happens before export: a mask function (emails, phone numbers, IPs and known lead fields → `[REDACTED:email]`)
     is applied in the span processor. pino `redact` paths do the same for logs.
   - Our own `runs` / `tool_calls` tables drive the admin metrics (latency p50/p95, tokens, errors, escalation rate, leads),

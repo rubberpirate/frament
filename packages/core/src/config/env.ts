@@ -36,6 +36,10 @@ export const EnvSchema = z.object({
   MODEL_CHAT_FAST: z.string().default("groq:openai/gpt-oss-20b"),
   MODEL_EMBED_DEFAULT: z.string().default("local:Xenova/bge-small-en-v1.5"),
   BLOB_DIR: z.string().min(1).default("./data/blobs"),
+  // Optional: the product still runs when Langfuse is unset or down. Tracing export is skipped without both keys.
+  LANGFUSE_PUBLIC_KEY: optionalSecret,
+  LANGFUSE_SECRET_KEY: optionalSecret,
+  LANGFUSE_BASE_URL: z.url({ protocol: /^https?$/ }).default("https://cloud.langfuse.com"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

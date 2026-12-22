@@ -47,6 +47,10 @@ export function runsRepo(db: Db, ctx: RequestContext) {
       await db.update(run).set({ heartbeatAt: new Date(), stepCount }).where(scoped(runId));
     },
 
+    async setTraceId(runId: string, traceId: string): Promise<void> {
+      await db.update(run).set({ traceId }).where(scoped(runId));
+    },
+
     async finish(runId: string, startedAt: number, end: RunEnd): Promise<void> {
       await db
         .update(run)

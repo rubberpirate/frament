@@ -9,10 +9,12 @@ import {
   knowledgeRepo,
   loadEnv,
   retrieve,
+  startTelemetry,
 } from "@repo/core";
 
 function init() {
   const env = loadEnv();
+  void startTelemetry(env);
   const { db, pool } = createDb(env.DATABASE_URL);
   const auth = createAuth({ db, secret: env.BETTER_AUTH_SECRET, baseURL: env.APP_URL });
   const models = createModels(env);

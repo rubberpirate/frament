@@ -1,5 +1,12 @@
 import path from "node:path";
-import type { Db, JobQueue, RequestContext } from "@repo/core";
+import {
+  type Db,
+  flushTelemetry,
+  type JobQueue,
+  logger,
+  type RequestContext,
+  recordEvalScore,
+} from "@repo/core";
 import {
   agentsRepo,
   type EvalCase,
@@ -69,8 +76,17 @@ export function handleEval(
         { agentId: p.agentId, versionId: p.versionId, cases, failFast: true },
       );
       await releases.finishEval(p.evalRunId, outcome);
+      recordEvalScore({
+        name: "eval_pass_rate",
+        value: outcome.total > 0 ? outcome.passed / outcome.total : 0,
+        comment: p.versionId,
+      });
+      await flushTelemetry();
     } catch (error) {
-      console.error(`[eval ${p.evalRunId}] failed: ${error instanceof Error ? error.message : "unknown"}`);
+      logger.error(
+        { evalRunId: p.evalRunId, err: error instanceof Error ? error.message : "unknown" },
+        "eval failed",
+      );
       await releases.finishEval(p.evalRunId, null).catch(() => undefined);
     }
   };
