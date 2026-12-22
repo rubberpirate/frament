@@ -6,3 +6,5 @@ export {
   knowledgeSearchTool,
   type SearchFn,
 } from "./knowledge/search.ts";
+export type { Consent } from "./sales/leads.schema.ts";
+export { ContactForm, leadsRepo, mergeLead, Qualification } from "./sales/leads.ts";
