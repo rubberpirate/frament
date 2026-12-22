@@ -14,6 +14,10 @@ export type KnowledgeResult = {
 
 /** Searches only the agent version's frozen documents; the model chooses the query, never the scope. */
 export function knowledgeSearchTool(search: SearchFn) {
+  // Refs keep counting across searches in the same turn so every [n] the model cites is unambiguous.
+  // Keyed by the request context object, which lives exactly as long as the turn.
+  const refsUsed = new WeakMap<RequestContext, number>();
+
   return defineTool({
     id: "knowledge.search",
     version: 1,
@@ -31,11 +35,13 @@ export function knowledgeSearchTool(search: SearchFn) {
       if (hits.length === 0) {
         return { results: [], note: "No relevant passages found." };
       }
+      const offset = refsUsed.get(tc.ctx) ?? 0;
+      refsUsed.set(tc.ctx, offset + hits.length);
       return {
         results: hits.map((h, i) => {
           const source = h.headingPath ? `${h.sourcePath} › ${h.headingPath}` : h.sourcePath;
           return {
-            ref: i + 1,
+            ref: offset + i + 1,
             source,
             chunkId: h.chunkId,
             documentVersionId: h.documentVersionId,
