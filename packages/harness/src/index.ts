@@ -27,6 +27,7 @@ export { type AssembleInput, assembleContext, fenceUntrusted } from "./context/a
 export { conversationsRepo, type StoredMessage } from "./conversations/conversations.repo.ts";
 export { runsRepo } from "./runs/runs.repo.ts";
 export { RUN_STATUSES, type RunStatus } from "./runs/runs.schema.ts";
+export { type ChatTurnInput, chatTurn } from "./runtime/chat-turn.ts";
 export { type RunAgentInput, runAgent } from "./runtime/run-agent.ts";
 export { generateStructured, type StructuredInput } from "./structured/generate-structured.ts";
 export { buildToolSet, type ToolOutcome, toolAllowed } from "./tools/guarded.ts";
