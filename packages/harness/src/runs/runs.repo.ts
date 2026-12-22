@@ -1,5 +1,5 @@
-import { type Db, maskPii, type RequestContext } from "@repo/core";
-import { and, eq } from "drizzle-orm";
+import { authorize, type Db, maskPii, type RequestContext } from "@repo/core";
+import { and, eq, sql } from "drizzle-orm";
 import { type RunStatus, run, toolCall } from "./runs.schema.ts";
 
 export type RunStart = {
@@ -69,6 +69,36 @@ export function runsRepo(db: Db, ctx: RequestContext) {
       if (!row) return null;
       const calls = await db.select().from(toolCall).where(eq(toolCall.runId, runId));
       return { ...row, toolCalls: calls };
+    },
+
+    async listForConversation(conversationId: string) {
+      authorize(ctx, "conversations:read");
+      return db
+        .select()
+        .from(run)
+        .where(and(eq(run.orgId, orgId), eq(run.conversationId, conversationId)));
+    },
+
+    /** Latency and token totals for the admin overview. */
+    async overview() {
+      authorize(ctx, "metrics:read");
+      const [row] = await db
+        .select({
+          runs: sql<number>`count(*)::int`,
+          failed: sql<number>`count(*) filter (where ${run.status} <> 'succeeded')::int`,
+          tokens: sql<number>`coalesce(sum(${run.inputTokens}), 0)::int + coalesce(sum(${run.outputTokens}), 0)::int`,
+          p50: sql<number>`percentile_cont(0.5) within group (order by ${run.latencyMs})`,
+          p95: sql<number>`percentile_cont(0.95) within group (order by ${run.latencyMs})`,
+        })
+        .from(run)
+        .where(and(eq(run.orgId, orgId), sql`${run.latencyMs} is not null`));
+      return {
+        runs: row?.runs ?? 0,
+        failed: row?.failed ?? 0,
+        tokens: row?.tokens ?? 0,
+        p50: row?.p50 ?? null,
+        p95: row?.p95 ?? null,
+      };
     },
   };
 }

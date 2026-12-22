@@ -12,7 +12,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <strong>{orgName}</strong>
         <nav>
           <Link href="/admin">Overview</Link>
+          <Link href="/admin/agents">Agents</Link>
           {can({ principal, requestId: "nav" }, "agents:write") && <Link href="/admin/studio">Studio</Link>}
+          <Link href="/admin/conversations">Conversations</Link>
+          <Link href="/admin/leads">Leads</Link>
+          <Link href="/admin/knowledge">Knowledge</Link>
+          <Link href="/admin/evaluations">Evaluations</Link>
+          <Link href="/admin/releases">Releases</Link>
           <Link href="/admin/settings">Settings</Link>
         </nav>
         <span>

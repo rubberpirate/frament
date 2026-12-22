@@ -5,6 +5,7 @@ import {
   createFsBlobStore,
   createJobQueue,
   createModels,
+  defineIngestJob,
   knowledgeRepo,
   loadEnv,
   retrieve,
@@ -24,7 +25,11 @@ function init() {
     auth,
     models,
     embedder,
-    jobs: { summarize: defineSummarizeJob(queue), eval: defineEvalJob(queue) },
+    jobs: {
+      summarize: defineSummarizeJob(queue),
+      eval: defineEvalJob(queue),
+      ingest: defineIngestJob(queue),
+    },
   };
 }
 

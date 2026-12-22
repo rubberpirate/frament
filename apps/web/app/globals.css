@@ -70,4 +70,23 @@ textarea {
   display: flex;
   gap: 1rem;
   flex: 1;
+  flex-wrap: wrap;
+}
+.admin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.admin th,
+.admin td {
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  padding: 0.35rem;
+  vertical-align: top;
+}
+.admin pre {
+  overflow: auto;
+  max-height: 24rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0.75rem;
 }

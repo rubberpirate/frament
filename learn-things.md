@@ -363,3 +363,10 @@ the runner still falls back to the YAML dataset so older candidates keep working
 A full eval suite is dozens of model calls and can take several minutes, which is too long for an HTTP request. The admin UI
 starts the run, records an `eval_run`, and enqueues a durable job. The worker picks it up, runs the cases, and writes the verdict.
 The page polls until the run finishes. If the worker crashes, the run is marked errored so the version is not stuck in `evaluating`.
+
+## Phase 7 — Admin console
+
+### Read models
+Admin pages do not invent a second data path. They call the same org-scoped repositories the APIs use, after `authorize()`.
+A conversation list, a lead table, or an eval report is just a read of rows the runtime already writes. Analysts can open those
+pages; write actions such as publishing stay behind `releases:manage` on the server.

@@ -1,5 +1,5 @@
-import { AppError, type Db, type RequestContext } from "@repo/core";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { AppError, authorize, type Db, type RequestContext } from "@repo/core";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { conversation, message } from "./conversations.schema.ts";
 
 export type StoredMessage = { id: string; role: "user" | "assistant"; parts: unknown[] };
@@ -57,6 +57,31 @@ export function conversationsRepo(db: Db, ctx: RequestContext) {
       const [row] = await db.select().from(conversation).where(scoped(id));
       if (!row) throw new AppError("NOT_FOUND", "Conversation not found");
       return row;
+    },
+
+    /** Admin inbox: newest conversations in the org. */
+    async list(limit = 100) {
+      authorize(ctx, "conversations:read");
+      return db
+        .select({
+          id: conversation.id,
+          agentId: conversation.agentId,
+          channel: conversation.channel,
+          intent: conversation.intent,
+          summary: conversation.summary,
+          nextAction: conversation.nextAction,
+          updatedAt: conversation.updatedAt,
+        })
+        .from(conversation)
+        .where(eq(conversation.orgId, orgId))
+        .orderBy(desc(conversation.updatedAt))
+        .limit(limit);
+    },
+
+    /** Admin transcript: any conversation in the org, not only the caller's own. */
+    async getForAdmin(id: string) {
+      authorize(ctx, "conversations:read");
+      return this.get(id);
     },
 
     /** Idempotency point for chat requests: the same client message id can only start one turn. */

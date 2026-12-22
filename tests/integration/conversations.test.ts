@@ -63,6 +63,16 @@ describe("conversations repo", () => {
     ]);
   });
 
+  test("admin list is org-scoped; another org sees none of these conversations", async () => {
+    const listed = await conversationsRepo(db, adminCtx(orgA)).list();
+    expect(listed.some((c) => c.id === open.id)).toBe(true);
+    expect(await conversationsRepo(db, adminCtx(orgB)).list()).toEqual([]);
+    const visitorError = await conversationsRepo(db, visitor("alice"))
+      .list()
+      .catch((e: unknown) => e);
+    expect(code(visitorError)).toBe("FORBIDDEN");
+  });
+
   test("state patches merge instead of overwriting", async () => {
     const repo = conversationsRepo(db, visitor("alice"));
     await repo.patchState(open.id, { intent: "sales" });

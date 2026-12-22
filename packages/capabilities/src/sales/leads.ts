@@ -1,5 +1,5 @@
-import type { Db, RequestContext } from "@repo/core";
-import { and, eq } from "drizzle-orm";
+import { authorize, type Db, type RequestContext } from "@repo/core";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { type Consent, lead, leadEvent } from "./leads.schema.ts";
 
@@ -139,6 +139,16 @@ export function leadsRepo(db: Db, ctx: RequestContext) {
         .from(lead)
         .where(and(eq(lead.id, leadId), eq(lead.orgId, orgId)));
       return row ?? null;
+    },
+
+    /** Real leads only (sandbox eval/playground rows stay hidden). */
+    async list() {
+      authorize(ctx, "leads:read");
+      return db
+        .select()
+        .from(lead)
+        .where(and(eq(lead.orgId, orgId), eq(lead.sandboxKey, "")))
+        .orderBy(desc(lead.updatedAt));
     },
 
     async setSummary(leadId: string, input: { summary: string; nextAction: string }) {

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "../data/db.ts";
 import { AppError } from "../errors.ts";
-import type { RequestContext } from "../identity/authorize.ts";
+import { authorize, type RequestContext } from "../identity/authorize.ts";
 import type { Embedder } from "../inference/embeddings.ts";
 import type { BlobStore } from "../storage/blob-store.ts";
 import { chunkMarkdown } from "./chunk.ts";
@@ -155,10 +155,34 @@ export function knowledgeRepo({ db, blobs, embedder }: KnowledgeDeps, ctx: Reque
     /** The org's collections, for pickers such as the Studio catalog. */
     async listCollections() {
       return db
-        .select({ slug: knowledgeCollection.slug, name: knowledgeCollection.name })
+        .select({
+          id: knowledgeCollection.id,
+          slug: knowledgeCollection.slug,
+          name: knowledgeCollection.name,
+        })
         .from(knowledgeCollection)
         .where(eq(knowledgeCollection.orgId, orgId))
         .orderBy(knowledgeCollection.slug);
+    },
+
+    /** Documents with their latest version status, for the admin knowledge page. */
+    async listDocuments() {
+      authorize(ctx, "metrics:read");
+      return db
+        .select({
+          collection: knowledgeCollection.slug,
+          title: document.title,
+          sourcePath: document.sourcePath,
+          status: documentVersion.status,
+          error: documentVersion.error,
+          chunkCount: documentVersion.chunkCount,
+          createdAt: documentVersion.createdAt,
+        })
+        .from(document)
+        .innerJoin(knowledgeCollection, eq(knowledgeCollection.id, document.collectionId))
+        .innerJoin(documentVersion, eq(documentVersion.documentId, document.id))
+        .where(eq(document.orgId, orgId))
+        .orderBy(knowledgeCollection.slug, document.title, desc(documentVersion.createdAt));
     },
 
     /** Collection slugs (as written in agent configs) → ids, rejecting unknown slugs instead of freezing no knowledge. */

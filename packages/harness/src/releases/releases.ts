@@ -172,6 +172,31 @@ export function releasesRepo(db: Db, ctx: RequestContext, deps: { blobs?: BlobSt
       });
     },
 
+    /** Recent eval runs across the org, newest first. */
+    async listEvals(limit = 50) {
+      authorize(ctx, "evals:read");
+      return db
+        .select({
+          id: evalRun.id,
+          agentVersionId: evalRun.agentVersionId,
+          status: evalRun.status,
+          total: evalRun.total,
+          passed: evalRun.passed,
+          passRate: evalRun.passRate,
+          mandatoryFailed: evalRun.mandatoryFailed,
+          report: evalRun.report,
+          startedAt: evalRun.startedAt,
+          finishedAt: evalRun.finishedAt,
+          agentId: agentVersion.agentId,
+          version: agentVersion.number,
+        })
+        .from(evalRun)
+        .innerJoin(agentVersion, eq(agentVersion.id, evalRun.agentVersionId))
+        .where(eq(evalRun.orgId, orgId))
+        .orderBy(desc(evalRun.startedAt))
+        .limit(limit);
+    },
+
     /** Latest eval run for a version, for the admin UI to poll while a job is running. */
     async latestEval(versionId: string) {
       authorize(ctx, "evals:read");
