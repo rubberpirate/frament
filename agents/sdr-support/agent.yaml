@@ -22,7 +22,7 @@ knowledge:
   requireCitations: true
 skills:
   - { id: knowledge.grounded_answering, version: 1 }
-  - { id: sales.qualification, version: 1 }
+  - { id: sales.qualification, version: 2 }
   - { id: support.escalation, version: 1 }
 policies:
   maxSteps: 5

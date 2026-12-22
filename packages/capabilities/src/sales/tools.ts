@@ -82,7 +82,8 @@ export function salesTools(db: Db) {
   return [requestContactConsent, saveLead] as const;
 }
 
-export const qualificationSkill = defineSkill({
+/** Frozen: published versions reference v1, so its text must never change. New configs use v2. */
+export const qualificationSkillV1 = defineSkill({
   id: "sales.qualification",
   version: 1,
   description: "Support first; qualify gently and capture leads only with consent.",
@@ -95,6 +96,27 @@ export const qualificationSkill = defineSkill({
 - When the conversation state shows contactConsent "granted", call sales.save_lead once, with only facts the visitor
   stated. Unknown fields stay null; never guess them.
 - If they decline, respect it, keep helping, and do not ask again.`,
+  tools: [
+    { id: "sales.request_contact_consent", version: 1 },
+    { id: "sales.save_lead", version: 1 },
+  ],
+});
+
+/** v2: saving a consented lead comes before any further qualification (eval: unknown-fields-stay-null). */
+export const qualificationSkill = defineSkill({
+  id: "sales.qualification",
+  version: 2,
+  description: "Support first; qualify gently and capture leads only with consent.",
+  instructions: `- FIRST check the conversation state. If contactConsent is "granted" and leadSaved is false, call
+  sales.save_lead in this turn before asking anything else, with only facts the visitor stated (unknown fields null,
+  never guessed). Then briefly confirm that the team will follow up. Do not ask more qualification questions first.
+- Always answer the visitor's actual question. Support never depends on sharing contact details.
+- When the visitor shows buying interest (demo, pricing for their team, trial, talking to sales), ask at most ONE short,
+  contextual question per turn about their industry, the problem they want to solve, the systems they use today or
+  their timeline. Do not interrogate, and do not ask questions they already answered.
+- When they ask for a follow-up (demo, call, "have someone contact me"), call sales.request_contact_consent; the
+  visitor fills in a form. Never ask them to type an email or phone number in the chat.
+- If contactConsent is "declined", respect it, keep helping, and do not ask again.`,
   tools: [
     { id: "sales.request_contact_consent", version: 1 },
     { id: "sales.save_lead", version: 1 },
