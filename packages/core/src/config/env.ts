@@ -5,6 +5,12 @@ const postgresUrl = z
   .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// or postgresql:// URL" })
   .describe("PostgreSQL connection string");
 
+/** An empty value (as copied from .env.example) counts as not set. */
+const optionalSecret = z
+  .string()
+  .optional()
+  .transform((v) => v || undefined);
+
 export const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
@@ -19,14 +25,15 @@ export const EnvSchema = z.object({
       (v) => Buffer.from(v, "base64").length === 32,
       "must be 32 bytes, base64 (openssl rand -base64 32)",
     ),
-  // Optional so the app can boot without it; model calls then fail with a handled provider error.
-  TOKENROUTER_API_KEY: z
-    .string()
-    .optional()
-    .transform((v) => v || undefined),
+  // Provider keys are optional so the app boots without them; using a model whose key is missing is CONFIG_INVALID.
+  GROQ_API_KEY: optionalSecret,
+  GROQ_BASE_URL: z.url({ protocol: /^https?$/ }).default("https://api.groq.com/openai/v1"),
+  OPENROUTER_API_KEY: optionalSecret,
+  OPENROUTER_BASE_URL: z.url({ protocol: /^https?$/ }).default("https://openrouter.ai/api/v1"),
+  TOKENROUTER_API_KEY: optionalSecret,
   TOKENROUTER_BASE_URL: z.url({ protocol: /^https?$/ }).default("https://api.tokenrouter.com/v1"),
-  MODEL_CHAT_DEFAULT: z.string().default("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free"),
-  MODEL_CHAT_FAST: z.string().default("tokenrouter:deepseek/deepseek-v4.1-flash-1214-free"),
+  MODEL_CHAT_DEFAULT: z.string().default("groq:openai/gpt-oss-120b"),
+  MODEL_CHAT_FAST: z.string().default("groq:openai/gpt-oss-20b"),
   MODEL_EMBED_DEFAULT: z.string().default("local:Xenova/bge-small-en-v1.5"),
   BLOB_DIR: z.string().min(1).default("./data/blobs"),
 });

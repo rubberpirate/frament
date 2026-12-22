@@ -242,3 +242,40 @@ and one bad file can never block the rest of the queue.
 The `knowledge.search` tool only searches the document versions frozen into the published agent. The model picks the *query*, never the
 *scope*. Results come back numbered and fenced as untrusted text, and the grounded-answering skill tells the agent to cite them as `[n]`
 and to say "I don't know" when nothing relevant was found, instead of guessing.
+
+## Phase 4: SDR agent & customer chat
+
+### Frozen version and deployment pointer
+An agent has an editable **draft** and numbered, immutable **versions**. A version stores the validated config *plus* what it resolved
+to: the concrete model id, the expanded tool list and the exact document versions. A **deployment** row points at the version live
+traffic uses. Editing the draft never touches that pointer, so the live agent can't change by accident, and rollback is just moving the
+pointer back.
+
+### Content hash
+The version's `config_hash` is a SHA-256 of its JSON with keys sorted ("canonical JSON"). The same content always gives the same hash,
+so we can tell instantly whether a draft differs from what is live (the seed script uses this to skip unchanged agents) and prove which
+exact config served a conversation.
+
+### Idempotency key
+A value that identifies "the same request" so a retry doesn't do the work twice. The chat uses the browser's message id: the
+`(conversation, message id)` pair is unique in the database, so a double-click or network retry gets `409 CONFLICT` instead of a second
+model run and a duplicate answer.
+
+### Human-in-the-loop consent
+The model can *ask* for consent (it calls `sales.request_contact_consent`, which makes the chat show a form), but only the visitor's
+click records it. The form posts straight to the server, which validates the contact details with Zod and stores them in the
+conversation state. `sales.save_lead` reads them from there, so the model can't invent, change or skip consent, and it never even sees
+the email address: the prompt only says `contactConsent: "granted"`.
+
+### Lead deduplication (upsert)
+Leads are unique per `(org, lowercased email)`. Saving the same person again **merges** into the existing lead: new facts fill unknown
+fields, a changed answer replaces the old one, and the old value is kept in `lead_event` for history. Unknown fields stay `null`, never guessed.
+
+### Structured output with repair
+For the conversation summary we ask the model for JSON matching a Zod schema. If it returns invalid JSON or wrong values, we ask once
+more and include the validation error ("repair"). If that also fails, we store a safe fallback ("review manually") with the typed error
+`INVALID_MODEL_OUTPUT`, instead of crashing the job or saving garbage.
+
+### Rate limiting
+Each visitor (and IP) may send 20 chat messages per minute. Model calls cost money and time, so a script can't drain the budget.
+It's an in-memory counter, which is fine for one server; several servers would share a Postgres or Redis counter instead.

@@ -4,15 +4,20 @@ import { AppError } from "../errors.ts";
 import { createLocalEmbedder, type Embedder } from "./embeddings.ts";
 
 export type ModelEnv = {
-  TOKENROUTER_BASE_URL: string;
+  GROQ_API_KEY?: string | undefined;
+  GROQ_BASE_URL: string;
+  OPENROUTER_API_KEY?: string | undefined;
+  OPENROUTER_BASE_URL: string;
   TOKENROUTER_API_KEY?: string | undefined;
+  TOKENROUTER_BASE_URL: string;
   MODEL_CHAT_DEFAULT: string;
   MODEL_CHAT_FAST: string;
   MODEL_EMBED_DEFAULT: string;
 };
 
-/** Chat providers we can serve. Each is an OpenAI-compatible endpoint; adding one is one more entry in `createModels`. */
-export const PROVIDERS = ["tokenrouter"] as const;
+/** Chat providers we can serve. Each is an OpenAI-compatible endpoint; adding one is one more entry below. */
+export const PROVIDERS = ["groq", "openrouter", "tokenrouter"] as const;
+type Provider = (typeof PROVIDERS)[number];
 
 export type Models = ReturnType<typeof createModels>;
 
@@ -24,24 +29,30 @@ function parseId(id: string): { provider: string; model: string } | null {
 }
 
 export function createModels(env: ModelEnv) {
-  // TokenRouter routes many vendors' models; not all support the Responses API, so use Chat Completions.
-  const tokenrouter = createOpenAI({
-    name: "tokenrouter",
-    baseURL: env.TOKENROUTER_BASE_URL,
-    apiKey: env.TOKENROUTER_API_KEY,
-  });
+  const endpoints: Record<Provider, { baseURL: string; apiKey: string | undefined; keyVar: string }> = {
+    groq: { baseURL: env.GROQ_BASE_URL, apiKey: env.GROQ_API_KEY, keyVar: "GROQ_API_KEY" },
+    openrouter: {
+      baseURL: env.OPENROUTER_BASE_URL,
+      apiKey: env.OPENROUTER_API_KEY,
+      keyVar: "OPENROUTER_API_KEY",
+    },
+    tokenrouter: {
+      baseURL: env.TOKENROUTER_BASE_URL,
+      apiKey: env.TOKENROUTER_API_KEY,
+      keyVar: "TOKENROUTER_API_KEY",
+    },
+  };
   let embedder: Embedder | undefined;
   const aliases: Record<string, string> = {
     "chat-default": env.MODEL_CHAT_DEFAULT,
     "chat-fast": env.MODEL_CHAT_FAST,
   };
 
-  function resolve(id: string) {
+  function resolve(id: string): { provider: Provider; model: string } {
     const parts = parseId(id);
-    if (!parts || !PROVIDERS.some((p) => p === parts.provider)) {
-      throw new AppError("VALIDATION_FAILED", `Unknown model "${id}"`);
-    }
-    return parts;
+    const provider = PROVIDERS.find((p) => p === parts?.provider);
+    if (!parts || !provider) throw new AppError("VALIDATION_FAILED", `Unknown model "${id}"`);
+    return { provider, model: parts.model };
   }
 
   /** Alias → concrete "provider:model" id. Frozen agent versions store the concrete id, so env changes can't alter them. */
@@ -55,7 +66,12 @@ export function createModels(env: ModelEnv) {
     resolveChatId,
     chat(id: string): { modelId: string; model: LanguageModel } {
       const modelId = resolveChatId(id);
-      return { modelId, model: tokenrouter.chat(resolve(modelId).model) };
+      const { provider, model } = resolve(modelId);
+      const endpoint = endpoints[provider];
+      if (!endpoint.apiKey) throw new AppError("CONFIG_INVALID", `${endpoint.keyVar} is not set`);
+      // Chat Completions rather than the Responses API: it is what every OpenAI-compatible router supports.
+      const client = createOpenAI({ name: provider, baseURL: endpoint.baseURL, apiKey: endpoint.apiKey });
+      return { modelId, model: client.chat(model) };
     },
     embedder(): Embedder {
       const parts = parseId(env.MODEL_EMBED_DEFAULT);

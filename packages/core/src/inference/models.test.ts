@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { createModels } from "./models.ts";
 
 const env = {
+  GROQ_BASE_URL: "https://api.groq.com/openai/v1",
+  GROQ_API_KEY: "gsk-test",
+  OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1",
   TOKENROUTER_BASE_URL: "https://api.tokenrouter.com/v1",
   TOKENROUTER_API_KEY: "sk-test",
   MODEL_CHAT_DEFAULT: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
@@ -35,5 +38,12 @@ describe("model registry", () => {
     expect(modelId).toBe("tokenrouter:nvidia/nemotron:free");
     expect(typeof model === "object" && model.modelId).toBe("nvidia/nemotron:free");
     expect(typeof model === "object" && model.provider).toStartWith("tokenrouter");
+    expect(models.chat("groq:openai/gpt-oss-120b").modelId).toBe("groq:openai/gpt-oss-120b");
+  });
+
+  test("a model whose provider has no API key is a configuration error", () => {
+    expect(() => models.chat("openrouter:z-ai/glm-5.3:free")).toThrow(
+      expect.objectContaining({ code: "CONFIG_INVALID", message: "OPENROUTER_API_KEY is not set" }),
+    );
   });
 });

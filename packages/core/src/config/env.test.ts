@@ -14,12 +14,16 @@ describe("loadEnv", () => {
       NODE_ENV: "development",
       LOG_LEVEL: "info",
       APP_URL: "http://localhost:3000",
-      MODEL_CHAT_DEFAULT: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
-      MODEL_CHAT_FAST: "tokenrouter:deepseek/deepseek-v4.1-flash-1214-free",
+      MODEL_CHAT_DEFAULT: "groq:openai/gpt-oss-120b",
+      MODEL_CHAT_FAST: "groq:openai/gpt-oss-20b",
       MODEL_EMBED_DEFAULT: "local:Xenova/bge-small-en-v1.5",
       BLOB_DIR: "./data/blobs",
       TOKENROUTER_BASE_URL: "https://api.tokenrouter.com/v1",
       TOKENROUTER_API_KEY: undefined,
+      GROQ_BASE_URL: "https://api.groq.com/openai/v1",
+      GROQ_API_KEY: undefined,
+      OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1",
+      OPENROUTER_API_KEY: undefined,
       ...valid,
     });
   });
