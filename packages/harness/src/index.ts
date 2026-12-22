@@ -45,6 +45,7 @@ export {
 } from "./evals/runner.ts";
 export { EVAL_RUN_STATUSES, RELEASE_ACTIONS, type ReleaseAction } from "./releases/releases.schema.ts";
 export { type EvalOutcome, evalPassed, releasesRepo } from "./releases/releases.ts";
+export { interruptStaleRuns } from "./runs/recover.ts";
 export { runsRepo } from "./runs/runs.repo.ts";
 export { RUN_STATUSES, type RunStatus } from "./runs/runs.schema.ts";
 export { type ChatTurnInput, chatTurn } from "./runtime/chat-turn.ts";

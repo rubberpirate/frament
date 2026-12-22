@@ -10,6 +10,7 @@ import {
   stateForPrompt,
 } from "@repo/capabilities";
 import {
+  beatWorker,
   createDb,
   createFsBlobStore,
   createJobQueue,
@@ -23,6 +24,7 @@ import {
   shutdownTelemetry,
   startTelemetry,
 } from "@repo/core";
+import { interruptStaleRuns } from "@repo/harness";
 
 const env = loadEnv();
 await startTelemetry(env);
@@ -44,6 +46,31 @@ await defineEvalJob(queue).work(
     agentsDir: path.resolve(import.meta.dir, "../../..", "agents"),
   }),
 );
+await beatWorker(db);
+const recovered = await interruptStaleRuns(db);
+if (recovered > 0) logger.info({ recovered }, "marked stale runs interrupted");
+const timers = [
+  setInterval(() => {
+    void beatWorker(db).catch((error: unknown) =>
+      logger.warn(
+        { err: error instanceof Error ? error.message : "heartbeat failed" },
+        "worker heartbeat failed",
+      ),
+    );
+  }, 15_000),
+  setInterval(() => {
+    void interruptStaleRuns(db)
+      .then((n) => {
+        if (n > 0) logger.info({ recovered: n }, "marked stale runs interrupted");
+      })
+      .catch((error: unknown) =>
+        logger.warn(
+          { err: error instanceof Error ? error.message : "recover failed" },
+          "run recovery failed",
+        ),
+      );
+  }, 30_000),
+];
 logger.info({ db: redactUrl(env.DATABASE_URL) }, "worker listening for jobs");
 
 let stopping = false;
@@ -52,6 +79,7 @@ async function shutdown(signal: string) {
   stopping = true;
   logger.info({ signal }, "finishing active jobs");
   // Graceful stop waits for running handlers; unfinished jobs are retried by pg-boss after expiry.
+  for (const timer of timers) clearInterval(timer);
   await queue.stop();
   await shutdownTelemetry();
   await pool.end();

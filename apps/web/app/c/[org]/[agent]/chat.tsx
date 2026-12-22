@@ -138,6 +138,7 @@ function Conversation(props: Props & { api: string; conversationId: string; init
   }
 
   const lastId = messages[messages.length - 1]?.id;
+  const unanswered = messages.at(-1)?.role === "user" && !busy;
 
   return (
     <>
@@ -172,9 +173,9 @@ function Conversation(props: Props & { api: string; conversationId: string; init
           ),
         )}
         {status === "submitted" && <div className={styles.thinking}>Thinking…</div>}
-        {error && (
+        {(error || unanswered) && (
           <div className={styles.errorBox} role="alert">
-            <span>{friendlyError(error)}</span>
+            <span>{error ? friendlyError(error) : "The last reply was interrupted."}</span>
             <button type="button" className={styles.ghost} onClick={retry}>
               Try again
             </button>

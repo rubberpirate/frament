@@ -1,5 +1,11 @@
 import { AppError, authorize, type Db, logger, type RequestContext, withTraceContext } from "@repo/core";
-import { convertToModelMessages, type LanguageModel, toUIMessageStream, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  isTextUIPart,
+  type LanguageModel,
+  toUIMessageStream,
+  type UIMessage,
+} from "ai";
 import { agentsRepo } from "../agents/agents.repo.ts";
 import { type FreezeDeps, freezeAgentConfig } from "../agents/freeze.ts";
 import type { Catalog, Channel } from "../catalog/catalog.ts";
@@ -82,12 +88,25 @@ export async function chatTurn(input: ChatTurnInput) {
     channel: input.channel,
   });
   const history = (await conversations.messages(conversationId)) as UIMessage[];
+  const last = history.at(-1);
+  const lastText =
+    last?.role === "user"
+      ? last.parts
+          .filter(isTextUIPart)
+          .map((part) => part.text)
+          .join("")
+      : "";
+  // A crash can leave the user message stored with no assistant reply. Retrying that text continues the turn.
+  const retrying = last?.role === "user" && lastText === message.text;
   const userMessage: UIMessage = {
-    id: message.id,
+    id: retrying && last ? last.id : message.id,
     role: "user",
     parts: [{ type: "text", text: message.text }],
   };
-  await conversations.addUserMessage(conversationId, { uiId: userMessage.id, parts: userMessage.parts });
+  if (!retrying) {
+    await conversations.addUserMessage(conversationId, { uiId: userMessage.id, parts: userMessage.parts });
+  }
+  const prior = retrying ? history.slice(0, -1) : history;
 
   return withTraceContext(
     {
@@ -112,7 +131,7 @@ export async function chatTurn(input: ChatTurnInput) {
         agentVersionId: version.id,
         conversationId,
         state: input.renderState ? input.renderState(conversation.state) : conversation.state,
-        history: await convertToModelMessages(history, { ignoreIncompleteToolCalls: true }),
+        history: await convertToModelMessages(prior, { ignoreIncompleteToolCalls: true }),
         userText: message.text,
         knowledgeVersionIds: version.resolved.knowledgeVersionIds,
       });
@@ -129,7 +148,7 @@ export async function chatTurn(input: ChatTurnInput) {
 
       const stream = toUIMessageStream({
         stream: result.stream,
-        originalMessages: [...history, userMessage],
+        originalMessages: [...prior, userMessage],
         generateMessageId: () => crypto.randomUUID(),
         onEnd: async ({ responseMessage }) => {
           await conversations.addAssistantMessage(conversationId, {

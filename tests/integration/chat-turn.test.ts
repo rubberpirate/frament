@@ -104,6 +104,35 @@ describe("chatTurn", () => {
     expect(model.doStreamCalls.length).toBe(calls);
   });
 
+  test("retrying an unanswered user message continues the turn without storing it twice", async () => {
+    const conversationId = crypto.randomUUID();
+    const conversations = conversationsRepo(db, visitor);
+    await conversations.open({
+      id: conversationId,
+      agentId,
+      agentVersionId: null,
+      channel: "public",
+    });
+    await conversations.addUserMessage(conversationId, {
+      uiId: "stored",
+      parts: [{ type: "text", text: "Hi" }],
+    });
+    const { stream } = await chatTurn({
+      db,
+      ctx: visitor,
+      catalog,
+      chatModel: (modelId) => ({ modelId, model }),
+      agentId,
+      channel: "public",
+      conversationId,
+      message: { id: "retry", text: "Hi" },
+    });
+    await drain(stream);
+    const messages = await conversations.messages(conversationId);
+    expect(messages.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(messages[0]?.id).toBe("stored");
+  });
+
   test("the run survives a client that disconnects mid-stream", async () => {
     const conversationId = crypto.randomUUID();
     const { runId, stream } = await chatTurn({
