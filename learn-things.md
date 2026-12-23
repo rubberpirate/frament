@@ -410,3 +410,6 @@ A **collection** is a named bucket of documents, such as a product KB or an empl
 ### Managing one agent
 The agent page is the control surface for a single agent: edit the draft, attach collections, test the draft in the playground, then create a candidate, evaluate, approve and publish. **Playground** runs the draft, not the live version, and write tools stay sandboxed. Live chat only opens after a version is published.
 
+### GitHub Actions contexts
+A **context** is a named set of values GitHub injects into a workflow, such as `github`, `env`, or `secrets`. Each workflow key may read only some contexts. `jobs.<job_id>.if` can read `github`, `needs`, `vars`, and `inputs`, not `secrets`. Putting `secrets.GROQ_API_KEY` in that `if` made GitHub reject the whole file, so every push failed with no jobs. The eval job now copies the secret into `env` and skips its steps when that value is empty.
+

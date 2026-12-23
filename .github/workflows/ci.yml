@@ -42,7 +42,6 @@ jobs:
       - run: bun run test:integration
 
   eval:
-    if: ${{ secrets.GROQ_API_KEY != '' }}
     needs: check
     runs-on: ubuntu-latest
     services:
@@ -66,20 +65,34 @@ jobs:
       BETTER_AUTH_SECRET: dev-only-change-me-0000000000000000
       SECRETS_MASTER_KEY: ZGV2LW9ubHktbWFzdGVyLWtleS0zMi1ieXRlcyEhISE=
       BLOB_DIR: ./data/blobs
+      # Job-level if cannot read secrets. Copy the key into env, then gate the steps.
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
     steps:
+      - name: Skip evals when GROQ_API_KEY is missing
+        if: ${{ env.GROQ_API_KEY == '' }}
+        run: echo "GROQ_API_KEY is not set; skipping evals."
       - uses: actions/checkout@v4
+        if: ${{ env.GROQ_API_KEY != '' }}
       - uses: oven-sh/setup-bun@v2
+        if: ${{ env.GROQ_API_KEY != '' }}
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run db:migrate
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run seed
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run kb:seed
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run scripts/ingest-pending.ts
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run agents:seed
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run eval sdr-support
+        if: ${{ env.GROQ_API_KEY != '' }}
       - run: bun run eval employee-knowledge
+        if: ${{ env.GROQ_API_KEY != '' }}
 
   image:
     needs: check
