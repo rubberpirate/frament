@@ -2,6 +2,7 @@ import { can } from "@repo/core";
 import { agentsRepo, releasesRepo } from "@repo/harness";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
+import { PageHead } from "../page-head";
 import { ReleaseActions } from "./actions";
 
 export default async function ReleasesPage({
@@ -22,8 +23,7 @@ export default async function ReleasesPage({
 
   return (
     <>
-      <h1>Releases</h1>
-      <p className="lede">Create a candidate, evaluate it, then approve and publish.</p>
+      <PageHead title="Releases" lede="Create a candidate, evaluate it, then approve and publish." />
       <ul className="pills">
         {agents.map((a) => (
           <li key={a.id}>

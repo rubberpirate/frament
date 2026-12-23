@@ -52,6 +52,7 @@ export default async function AgentManagePage({ params }: { params: Promise<{ id
       <p>
         <Link href="/admin/agents">Agents</Link>
       </p>
+      <p className="kicker">Agent Foundation · Agents</p>
       <h1>{listed.name}</h1>
       <p className="lede">
         {listed.slug} · {listed.audience}

@@ -29,6 +29,9 @@ export default function Home() {
     <div className={s.page}>
       <header className={s.nav}>
         <Link href="/" className={s.logo}>
+          <span className="mark" aria-hidden="true">
+            ✳
+          </span>
           Agent Foundation
         </Link>
         <nav className={s.links} aria-label="Main">
@@ -49,7 +52,8 @@ export default function Home() {
 
       <section className={s.hero}>
         <div className={s.heroCopy}>
-          <h1 className={s.title}>Describe an agent. Ship it with guardrails.</h1>
+          <p className="kicker">Agent Foundation</p>
+          <h1 className={`${s.title} ditherTitle`}>Describe an agent. Ship it with guardrails.</h1>
           <p className={s.lede}>
             Build support, sales and internal knowledge agents from plain-language descriptions. Every version
             is tested, approved and reversible.

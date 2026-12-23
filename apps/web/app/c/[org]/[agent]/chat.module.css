@@ -2,8 +2,9 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  background-color: var(--surface);
-  background-image: var(--dot);
+  background-color: var(--bg);
+  background-image: var(--dither);
+  background-size: 8px 8px;
 }
 
 .header {

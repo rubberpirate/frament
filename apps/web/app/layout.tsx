@@ -1,8 +1,8 @@
-import { Figtree, IBM_Plex_Mono, Outfit } from "next/font/google";
+import { Figtree, Fraunces, IBM_Plex_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const display = Outfit({ subsets: ["latin"], variable: "--font-display" });
+const display = Fraunces({ subsets: ["latin"], variable: "--font-display" });
 const sans = Figtree({ subsets: ["latin"], variable: "--font-sans" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
 
