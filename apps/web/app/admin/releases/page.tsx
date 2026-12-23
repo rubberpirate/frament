@@ -23,10 +23,13 @@ export default async function ReleasesPage({
   return (
     <>
       <h1>Releases</h1>
-      <ul>
+      <p className="lede">Create a candidate, evaluate it, then approve and publish.</p>
+      <ul className="pills">
         {agents.map((a) => (
           <li key={a.id}>
-            <a href={`/admin/releases?agentId=${a.id}`}>{a.name}</a>
+            <a href={`/admin/releases?agentId=${a.id}`} aria-current={selected === a.id ? "page" : undefined}>
+              {a.name}
+            </a>
           </li>
         ))}
       </ul>

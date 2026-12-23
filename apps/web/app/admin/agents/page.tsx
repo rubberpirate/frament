@@ -16,12 +16,11 @@ export default async function AgentsPage() {
   return (
     <>
       <h1>Agents</h1>
-      <p>Open an agent to test the draft, publish a version, or chat with the live one.</p>
+      <p className="lede">Test a draft, publish a version, or chat with the live one.</p>
       <table>
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Slug</th>
+            <th>Agent</th>
             <th>Audience</th>
             <th>Live</th>
             <th>Draft revision</th>
@@ -33,16 +32,20 @@ export default async function AgentsPage() {
             <tr key={a.id}>
               <td>
                 <Link href={`/admin/agents/${a.id}`}>{a.name}</Link>
+                <span className="sub">{a.slug}</span>
               </td>
-              <td>{a.slug}</td>
-              <td>{a.audience}</td>
-              <td>{a.liveVersion ?? "—"}</td>
-              <td>{a.draftRevision}</td>
+              <td>{a.audience === "public" ? "Public" : "Internal"}</td>
               <td>
+                <span className="badge" data-tone={a.liveVersion ? "ok" : undefined}>
+                  {a.liveVersion ? `v${a.liveVersion}` : "Not live"}
+                </span>
+              </td>
+              <td className="num">r{a.draftRevision}</td>
+              <td className="actions">
                 <Link href={`/admin/agents/${a.id}`}>Manage</Link>
                 {a.liveVersion && org ? (
                   <>
-                    {" · "}
+                    {"  "}
                     <Link href={`/c/${org.slug}/${a.slug}`}>Open chat</Link>
                   </>
                 ) : null}

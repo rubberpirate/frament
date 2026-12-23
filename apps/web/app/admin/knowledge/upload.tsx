@@ -18,7 +18,7 @@ export function KnowledgeUpload({ collections }: { collections: { id: string; na
 
   return (
     <form onSubmit={onSubmit}>
-      <h2>Upload</h2>
+      <strong>Upload</strong>
       <select name="collectionId" required>
         {collections.map((c) => (
           <option key={c.id} value={c.id}>

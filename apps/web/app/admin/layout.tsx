@@ -16,8 +16,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <p className="org">{orgName}</p>
         <AdminNav canStudio={can({ principal, requestId: "nav" }, "agents:write")} />
         <div className="account">
-          <span>{user.email}</span>
-          <em>{principal.role}</em>
+          <span>
+            {user.email}, {principal.role}
+          </span>
           <SignOutButton />
         </div>
       </aside>

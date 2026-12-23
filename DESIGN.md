@@ -148,3 +148,4 @@
 
 - 2026-12-22: initial system from the provided reference screens, transposed onto Agent Foundation.
 - 2026-12-22: browser audit passed after Studio breakpoint and titlebar spacing fixes.
+- 2026-12-23: admin restyle from the later reference screens. Cards, status badges, filter pills, and the Studio release steps use existing data only. Export, Ask Claude, and unused toolbar icons were left out.

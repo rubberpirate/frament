@@ -19,6 +19,7 @@ export default async function SettingsPage() {
   return (
     <>
       <h1>Settings</h1>
+      <p className="lede">Members, API keys, and organization secrets.</p>
       <h2>Members</h2>
       <table>
         <thead>

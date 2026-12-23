@@ -16,26 +16,26 @@ export default async function KnowledgePage() {
   return (
     <>
       <h1>Knowledge</h1>
-      <h2>Collections</h2>
-      <ul>
+      <p className="lede">Documents your agents can answer from.</p>
+      <ul className="collectionGrid">
         {collections.map((c) => (
-          <li key={c.id}>
-            {c.name} ({c.slug})
+          <li key={c.id} className="collectionCard">
+            <b>{c.name}</b>
+            <span>{c.slug}</span>
           </li>
         ))}
       </ul>
       {can(ctx, "knowledge:manage") && (
-        <>
-          <CreateCollection />
+        <div className="toolbar">
           <KnowledgeUpload collections={collections} />
-        </>
+          <CreateCollection />
+        </div>
       )}
-      <h2>Documents</h2>
       <table>
         <thead>
           <tr>
-            <th>Collection</th>
             <th>Document</th>
+            <th>Collection</th>
             <th>Status</th>
             <th>Chunks</th>
             <th>Error</th>
@@ -44,10 +44,14 @@ export default async function KnowledgePage() {
         <tbody>
           {documents.map((d) => (
             <tr key={`${d.collection}-${d.sourcePath}-${d.createdAt.toISOString()}`}>
-              <td>{d.collection}</td>
               <td>{d.title}</td>
-              <td>{d.status}</td>
-              <td>{d.chunkCount}</td>
+              <td>{d.collection}</td>
+              <td>
+                <span className="badge" data-tone={d.status === "ready" ? "ok" : "warn"}>
+                  {d.status === "ready" ? "Ready" : d.status}
+                </span>
+              </td>
+              <td className="num">{d.chunkCount}</td>
               <td>{d.error ?? "—"}</td>
             </tr>
           ))}

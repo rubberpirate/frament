@@ -48,50 +48,89 @@ export function Studio({ agents }: { agents: AgentOption[] }) {
     }
   }
 
+  const latest = draft?.versions?.[0];
+  const stage = draft?.live
+    ? "published"
+    : latest?.status === "approved"
+      ? "approval"
+      : latest && ["evaluating", "eval_passed", "eval_failed"].includes(latest.status)
+        ? "evaluation"
+        : latest
+          ? "candidate"
+          : draft
+            ? "draft"
+            : null;
+
   return (
-    <div className={styles.layout}>
-      <aside>
-        <h1>Studio</h1>
-        <p>Describe the agent you want. The Studio saves a draft; publishing still needs evaluation.</p>
-        <button type="button" onClick={() => open("new")}>
-          New agent
+    <div className={styles.page}>
+      <h1>Studio</h1>
+      <p className="lede">Describe the agent you want. Publishing still needs evaluation.</p>
+      <div className="pills">
+        <button type="button" aria-pressed={agentId === "new"} onClick={() => open("new")}>
+          + New agent
         </button>
-        <ul>
-          {agents.map((a) => (
-            <li key={a.id}>
-              <button type="button" onClick={() => open(a.id)}>
-                {a.name}
-              </button>
+        {agents.map((a) => (
+          <button key={a.id} type="button" aria-pressed={agentId === a.id} onClick={() => open(a.id)}>
+            {a.name}
+          </button>
+        ))}
+      </div>
+      {stage && (
+        <ol className="steps">
+          {(["draft", "candidate", "evaluation", "approval", "published"] as const).map((step) => (
+            <li
+              key={step}
+              data-state={
+                step === stage
+                  ? "current"
+                  : ["draft", "candidate", "evaluation", "approval", "published"].indexOf(step) <
+                      ["draft", "candidate", "evaluation", "approval", "published"].indexOf(stage)
+                    ? "done"
+                    : "todo"
+              }
+            >
+              {step === "approval" && latest ? `Approval v${latest.number}` : labelStep(step)}
             </li>
           ))}
-        </ul>
-      </aside>
-      {conversationId && agentId && (
-        <Builder
-          key={conversationId}
-          conversationId={conversationId}
-          agentId={agentId === "new" ? null : agentId}
-          onDraft={setDraft}
-        />
+        </ol>
       )}
-      <section>
-        <h2>Draft</h2>
-        {draft ? (
-          <DraftPanel
-            draft={draft}
+      <div className={styles.layout}>
+        {conversationId && agentId ? (
+          <Builder
+            key={conversationId}
+            conversationId={conversationId}
+            agentId={agentId === "new" ? null : agentId}
             onDraft={setDraft}
-            onPlayground={() => setPlaygroundId(crypto.randomUUID())}
-          >
-            {playgroundId && (
-              <Playground key={playgroundId} conversationId={playgroundId} agentId={draft.id} />
-            )}
-          </DraftPanel>
+          />
         ) : (
-          <p>The saved draft appears here after the Studio writes it.</p>
+          <section className={styles.chat}>
+            <h2>Builder</h2>
+            <p>Choose an agent, or start a new one.</p>
+          </section>
         )}
-      </section>
+        <section>
+          <h2>Draft</h2>
+          {draft ? (
+            <DraftPanel
+              draft={draft}
+              onDraft={setDraft}
+              onPlayground={() => setPlaygroundId(crypto.randomUUID())}
+            >
+              {playgroundId && (
+                <Playground key={playgroundId} conversationId={playgroundId} agentId={draft.id} />
+              )}
+            </DraftPanel>
+          ) : (
+            <p>The saved draft appears here after the Studio writes it.</p>
+          )}
+        </section>
+      </div>
     </div>
   );
+}
+
+function labelStep(step: string) {
+  return step[0]?.toUpperCase() + step.slice(1);
 }
 
 function DraftPanel(props: {
@@ -213,12 +252,41 @@ function DraftPanel(props: {
     return JSON.stringify(live) !== JSON.stringify(next);
   });
 
+  const config = draft.config as {
+    audience?: string;
+    skills?: { id: string; version: number }[];
+    tools?: { id: string; version: number }[];
+    knowledge?: { collectionIds?: string[]; topK?: number; requireCitations?: boolean };
+  };
+
   return (
     <>
       <p>
         {draft.slug} · revision {draft.revision}
         {draft.live ? ` · live v${draft.live.number}` : " · not published"}
       </p>
+      <dl className={styles.summary}>
+        <div>
+          <dt>Audience</dt>
+          <dd>{config.audience ? config.audience[0]?.toUpperCase() + config.audience.slice(1) : "—"}</dd>
+        </div>
+        <div>
+          <dt>Skill</dt>
+          <dd>{config.skills?.map((s) => `${s.id} v${s.version}`).join(", ") || "—"}</dd>
+        </div>
+        <div>
+          <dt>Tools</dt>
+          <dd>{config.tools?.map((t) => t.id).join(", ") || "from skills"}</dd>
+        </div>
+        <div>
+          <dt>Knowledge</dt>
+          <dd>
+            {(config.knowledge?.collectionIds ?? []).join(", ") || "—"}
+            {config.knowledge?.topK ? `, top ${config.knowledge.topK}` : ""}
+            {config.knowledge?.requireCitations ? ", citations required" : ""}
+          </dd>
+        </div>
+      </dl>
       {draft.live && (
         <div>
           <p>Diff vs live: {diffKeys.length === 0 ? "no top-level changes" : diffKeys.join(", ")}</p>
@@ -271,32 +339,36 @@ function DraftPanel(props: {
           <p>Tick a collection, then Save draft.</p>
         </fieldset>
       )}
-      <label>
-        Config JSON
+      <details>
+        <summary>Config JSON</summary>
         <textarea
           className={styles.config}
           rows={16}
           value={configText}
           onChange={(e) => setConfigText(e.target.value)}
         />
-      </label>
-      <button type="button" disabled={busy} onClick={saveConfig}>
-        Save draft
-      </button>
-      <label>
-        Eval cases JSON
+        <button type="button" disabled={busy} onClick={saveConfig}>
+          Save draft
+        </button>
+      </details>
+      <details>
+        <summary>
+          {(draft.evalCases?.length ?? 0) === 0
+            ? "Eval cases: none yet"
+            : `Eval cases: ${draft.evalCases?.length}`}
+        </summary>
         <textarea
           className={styles.config}
           rows={10}
           value={casesText}
           onChange={(e) => setCasesText(e.target.value)}
         />
-      </label>
-      <button type="button" disabled={busy} onClick={saveCases}>
-        Save eval cases
-      </button>
+        <button type="button" disabled={busy} onClick={saveCases}>
+          Save eval cases
+        </button>
+      </details>
       <div>
-        <button type="button" onClick={props.onPlayground}>
+        <button type="button" className="signOut" onClick={props.onPlayground}>
           Test in playground
         </button>
         <button type="button" disabled={busy} onClick={() => release("candidate")}>

@@ -53,7 +53,7 @@ export default async function AgentManagePage({ params }: { params: Promise<{ id
         <Link href="/admin/agents">Agents</Link>
       </p>
       <h1>{listed.name}</h1>
-      <p>
+      <p className="lede">
         {listed.slug} · {listed.audience}
         {listed.liveVersion ? ` · live v${listed.liveVersion}` : " · not published"}
         {` · draft revision ${listed.draftRevision}`}

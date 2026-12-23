@@ -10,6 +10,7 @@ export default async function LeadsPage() {
   return (
     <>
       <h1>Leads</h1>
+      <p className="lede">Captured contacts and the next action for each one.</p>
       <table>
         <thead>
           <tr>

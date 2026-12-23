@@ -5,6 +5,7 @@ import { useState } from "react";
 
 export function CreateCollection() {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -23,15 +24,26 @@ export function CreateCollection() {
     }
     setMessage("Collection created.");
     formEl.reset();
+    setOpen(false);
     router.refresh();
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="signOut" onClick={() => setOpen(true)}>
+        New collection
+      </button>
+    );
   }
 
   return (
     <form onSubmit={onSubmit}>
-      <h2>New collection</h2>
       <input name="name" required placeholder="Sales playbook" />
       <input name="slug" required placeholder="sales-playbook" />
       <button type="submit">Create collection</button>
+      <button type="button" className="signOut" onClick={() => setOpen(false)}>
+        Cancel
+      </button>
       {message && <p>{message}</p>}
     </form>
   );

@@ -9,8 +9,9 @@ export default async function EvaluationsPage() {
   return (
     <>
       <h1>Evaluations</h1>
+      <p className="lede">Release-gate results for frozen agent versions.</p>
       {runs.map((r) => (
-        <section key={r.id}>
+        <section key={r.id} className="panel">
           <h2>
             v{r.version} · {r.status}
             {r.passRate !== null ? ` · ${(r.passRate * 100).toFixed(0)}%` : ""}

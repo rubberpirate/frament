@@ -377,6 +377,9 @@ pages; write actions such as publishing stay behind `releases:manage` on the ser
 A design token is a named value such as `--accent` or `--radius-card`. Pages read the token instead of hard-coding a color or
 size. We keep them in `globals.css` and document them in `DESIGN.md`, so the landing page, sign-in, admin, Studio and chat
 share one visual system. The current system is light paper, ink type, dotted surfaces and the painted landscape.
+Admin lists use the same tokens: metric cards, status badges, and channel filter pills. A status badge is a small label with a
+colored dot, so live vs not-live is readable without relying on color alone. Channel pills filter the conversation table by
+the channel already stored on each row.
 
 ## Phase 8 — Observability
 
