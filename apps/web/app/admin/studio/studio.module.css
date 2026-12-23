@@ -12,7 +12,7 @@
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface);
+  background: oklch(0.985 0.003 250);
 }
 .layout h2,
 .chat h2,

@@ -5,24 +5,24 @@
 - Artifact type: composite. Marketing landing, auth, AI chat, admin console, and Agent Studio.
 - Positioning: technical | utilitarian
 - Audience: assessment reviewers and org admins | Primary action: open Studio, publish a guarded agent, or chat with a live agent
-- Adjectives: quiet, precise, paper-like, painted, operational
+- Adjectives: quiet, precise, polished, painted, operational
 - Visual word translations:
   - quiet -> light gray canvas, thin rules, no decorative color
-  - precise -> compact admin type, tabular figures, 8px control radius
-  - paper-like -> dotted screen over white surfaces
+  - precise -> compact admin type, tabular figures, 10px control radius
+  - polished -> every surface sits in a rounded frame, with even padding on all edges
   - painted -> the existing landscape illustration as the only imagery
-  - operational -> Linear-like sidebar, dense tables, black primary actions
-- Aesthetic essence (3 words): ink, paper, landscape
-- Single-minded proposition: a calm operations tool with one painted landscape, not a dark SaaS hero
-- References: admire the provided screens for light Linear-like admin chrome, white rounded cards, black buttons, dotted paper, split landscape + form. Avoid cloning Aceternity logos, product names, or copy. Avoid the previous dark landscape hero and blue accent.
+  - operational -> grouped sidebar, dense tables, black primary actions
+- Aesthetic essence (3 words): ink, frame, landscape
+- Single-minded proposition: a calm operations tool with rounded workspaces and one painted landscape
+- References: admire the provided screens for light SaaS chrome, inset rounded sidebars, white cards, selected nav pills, and clean tables. Avoid cloning product names, payment widgets, maps, upgrade plans, or unused toolbar icons. Avoid the previous dark landscape hero and blue accent.
 - Mode: light | Density: airy on landing and sign-in, dense in admin
 - Constraints: Next.js App Router, CSS modules + global CSS, no new UI libraries. WCAG 2.2 AA. Existing `/hero.jpg` is the landscape.
 
 ## Aesthetic
 
-- Direction: bespoke transposition of the reference screens onto Agent Foundation
-- Defining trait: paper surfaces with a 4px dotted screen, ink type, and one painted landscape panel
-- Signature move: a floating white quote card sitting on the painted landscape, used on the landing page and sign-in
+- Direction: bespoke transposition of the polished SaaS reference screens onto Agent Foundation
+- Defining trait: gray canvas, inset rounded sidebar and main panel, white cards, ink type, and one painted landscape
+- Signature move: the admin workspace is a rounded white panel floating on the gray canvas, plus the floating quote card on the landscape
 
 ## Typography
 
@@ -62,12 +62,12 @@
 ## Spacing, radius, shadow
 
 - Spacing base: 4px, scale: 4, 8, 12, 16, 24, 32, 48, 64
-- Radius: 8px controls, 12px cards. Pills only for small status chips.
+- Radius: 10px controls, 16px cards, 20px workspace shells. Pills only for small status chips.
 - Shadow approach: defined edge. 1px border, no drop shadow on the same element.
 
 ## Layout and composition
 
-- Grid: landing uses a split hero then a 3-column feature row; admin is 232px sidebar + fluid main
+- Grid: landing uses a split hero then a 3-column feature row; admin is an inset 240px sidebar + rounded main panel
 - Spacing rhythm: 8px inside groups, 24-48px between sections
 - Signature layout move: landscape panel with a floating quote card, then a split sign-in
 - Density: airy marketing, dense admin | Scanning: F in admin, Z on landing
@@ -127,8 +127,9 @@
   --accent-fg: oklch(0.99 0 0);
   --success: oklch(0.5 0.12 155);
   --error: oklch(0.55 0.18 25);
-  --radius-control: 8px;
-  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-shell: 20px;
   --dot: radial-gradient(oklch(0.22 0.01 250 / 0.12) 0.7px, transparent 0.8px) 0 0 / 4px 4px;
 }
 ```
@@ -137,7 +138,7 @@
 
 ## Cards and surfaces
 
-- Cards/surfaces: 1px border, 12px radius, 16-24px padding | nesting: avoid cards-in-cards except the landing preview window
+- Cards/surfaces: 1px border, 16px radius, 16-24px padding | nesting: metric cards sit inside the rounded main panel, matching the reference workspace
 
 ## Slop audit
 
@@ -149,3 +150,5 @@
 - 2026-12-22: initial system from the provided reference screens, transposed onto Agent Foundation.
 - 2026-12-22: browser audit passed after Studio breakpoint and titlebar spacing fixes.
 - 2026-12-23: admin restyle from the later reference screens. Cards, status badges, filter pills, and the Studio release steps use existing data only. Export, Ask Claude, and unused toolbar icons were left out.
+- 2026-12-23: rolled back the dither pass. UI returned to the last-eval-score version.
+- 2026-12-23: polished edges from the SaaS reference screens. Admin is an inset rounded workspace. Unused chrome from those screens stayed out.

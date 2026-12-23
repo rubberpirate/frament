@@ -2,8 +2,8 @@
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  background-color: var(--surface);
-  background-image: var(--dot);
+  padding: 0.75rem;
+  background: var(--bg);
 }
 
 .header {
@@ -12,7 +12,9 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem max(1.25rem, calc((100% - 46rem) / 2));
-  border-bottom: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-shell) var(--radius-shell) 0 0;
   background: var(--surface);
 }
 .header h1 {
@@ -34,6 +36,9 @@
   flex-direction: column;
   gap: 1.1rem;
   padding: 1.5rem max(1.25rem, calc((100% - 46rem) / 2)) 2rem;
+  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .empty {
@@ -173,7 +178,9 @@
   align-items: flex-end;
   gap: 0.5rem;
   padding: 0.9rem max(1.25rem, calc((100% - 46rem) / 2)) 1.25rem;
+  border: 1px solid var(--border);
   border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-shell) var(--radius-shell);
   background: var(--surface);
 }
 .composer textarea {

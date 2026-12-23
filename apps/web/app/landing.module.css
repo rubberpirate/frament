@@ -1,7 +1,7 @@
 .page {
   min-height: 100vh;
-  background-color: var(--surface);
-  background-image: var(--dot);
+  padding: 0.75rem;
+  background-color: var(--bg);
   color: var(--fg);
 }
 
@@ -11,7 +11,10 @@
   align-items: center;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 1.1rem 1.5rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-shell);
+  background: var(--surface);
 }
 .logo {
   font-family: var(--font-display), sans-serif;
@@ -121,7 +124,7 @@
 .trace {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .titlebar {
   display: flex;
@@ -234,8 +237,9 @@
 .landscape {
   position: relative;
   min-height: 28rem;
-  margin: 1rem 1.5rem 0;
-  border-radius: var(--radius-card);
+  margin: 1rem auto 0;
+  max-width: 72rem;
+  border-radius: var(--radius-shell);
   overflow: hidden;
   background: url("/hero.jpg") center 35% / cover no-repeat;
 }
@@ -343,6 +347,5 @@
   }
   .landscape {
     min-height: 22rem;
-    margin-inline: 1rem;
   }
 }
