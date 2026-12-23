@@ -1,19 +1,33 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function KnowledgeUpload({ collections }: { collections: { id: string; name: string }[] }) {
+  const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
+    setPending(true);
     const res = await fetch("/api/admin/knowledge", { method: "POST", body: form });
     const body = (await res.json().catch(() => null)) as {
       error?: { message?: string };
+      count?: number;
       status?: string;
     } | null;
-    setMessage(res.ok ? `Uploaded (${body?.status ?? "queued"})` : (body?.error?.message ?? "Upload failed"));
+    setPending(false);
+    if (!res.ok) {
+      setMessage(body?.error?.message ?? "Upload failed");
+      return;
+    }
+    const count = body?.count ?? 1;
+    setMessage(`Uploaded ${count} file${count === 1 ? "" : "s"} (${body?.status ?? "queued"})`);
+    formEl.reset();
+    router.refresh();
   }
 
   return (
@@ -26,8 +40,16 @@ export function KnowledgeUpload({ collections }: { collections: { id: string; na
           </option>
         ))}
       </select>
-      <input name="file" type="file" required />
-      <button type="submit">Upload</button>
+      <input
+        name="file"
+        type="file"
+        multiple
+        required
+        accept=".md,.markdown,.txt,.pdf,text/markdown,text/plain,application/pdf"
+      />
+      <button type="submit" disabled={pending}>
+        {pending ? "Uploading…" : "Upload"}
+      </button>
       {message && <p>{message}</p>}
     </form>
   );
