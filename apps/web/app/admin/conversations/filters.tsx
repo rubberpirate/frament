@@ -26,7 +26,7 @@ export function ConversationTable({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      <div className="pills tabs">
+      <div className="pills">
         {FILTERS.map((filter) => (
           <button
             key={filter}

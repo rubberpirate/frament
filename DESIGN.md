@@ -62,7 +62,7 @@
 ## Spacing, radius, shadow
 
 - Spacing base: 4px, scale: 4, 8, 12, 16, 24, 32, 48, 64
-- Radius: 10px controls, 16px cards, 20px workspace shells. Pills only for small status chips.
+- Radius: 10px controls, 16px cards, 20px workspace shells. Pills only for small status chips. Selector rows are underline tabs.
 - Shadow approach: defined edge. 1px border, no drop shadow on the same element.
 
 ## Layout and composition
@@ -152,3 +152,4 @@
 - 2026-12-23: admin restyle from the later reference screens. Cards, status badges, filter pills, and the Studio release steps use existing data only. Export, Ask Claude, and unused toolbar icons were left out.
 - 2026-12-23: rolled back the dither pass. UI returned to the last-eval-score version.
 - 2026-12-23: polished edges from the SaaS reference screens. Admin is an inset rounded workspace. Unused chrome from those screens stayed out.
+- 2026-12-23: agent selectors on Studio and Releases use the same underline tabs as conversation filters.

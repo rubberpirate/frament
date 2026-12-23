@@ -378,9 +378,11 @@ A design token is a named value such as `--accent` or `--radius-card`. Pages rea
 size. We keep them in `globals.css` and document them in `DESIGN.md`, so the landing page, sign-in, admin, Studio and chat
 share one visual system. The current system is a gray canvas, ink type, rounded workspaces, and the painted landscape.
 A **workspace shell** is the outer rounded panel that holds a screen. Padding around that shell is what makes every edge look finished, instead of content running into the browser chrome.
-Admin lists use the same tokens: metric cards, status badges, and channel filter pills. A status badge is a small label with a
-colored dot, so live vs not-live is readable without relying on color alone. Channel pills filter the conversation table by
-the channel already stored on each row.
+Admin lists use the same tokens: metric cards, status badges, and underline tabs. A status badge is a small label with a
+colored dot, so live vs not-live is readable without relying on color alone. An **underline tab** is a text control in a row
+with a bottom rule; the current item is marked by a short ink line, the same pattern as the settings tabs in the reference
+screens. Conversation filters, Studio agent choice, and Releases agent choice all use that row. Channel tabs filter the
+conversation table by the channel already stored on each row.
 
 ## Phase 8 — Observability
 
