@@ -1,7 +1,6 @@
 import { can, createFsBlobStore, knowledgeRepo } from "@repo/core";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "../page-head";
 import { CreateCollection } from "./create-collection";
 import { KnowledgeUpload } from "./upload";
 
@@ -16,7 +15,8 @@ export default async function KnowledgePage() {
   const documents = await kb.listDocuments();
   return (
     <>
-      <PageHead title="Knowledge" lede="Documents your agents can answer from." />
+      <h1>Knowledge</h1>
+      <p className="lede">Documents your agents can answer from.</p>
       <ul className="collectionGrid">
         {collections.map((c) => (
           <li key={c.id} className="collectionCard">

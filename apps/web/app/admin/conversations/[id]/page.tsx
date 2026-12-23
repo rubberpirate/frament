@@ -13,7 +13,6 @@ export default async function ConversationDetail({ params }: { params: Promise<{
   const runs = await runsRepo(server.db, ctx).listForConversation(id);
   return (
     <>
-      <p className="kicker">Agent Foundation · Conversations</p>
       <h1>Conversation</h1>
       <p>Channel: {row.channel}</p>
       <p>Intent: {row.intent ?? "—"}</p>

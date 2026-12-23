@@ -4,7 +4,6 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "../page-head";
 
 export default async function AgentsPage() {
   const { principal } = await getAdminSession();
@@ -16,7 +15,8 @@ export default async function AgentsPage() {
   const agents = await agentsRepo(server.db, ctx).list();
   return (
     <>
-      <PageHead title="Agents" lede="Test a draft, publish a version, or chat with the live one." />
+      <h1>Agents</h1>
+      <p className="lede">Test a draft, publish a version, or chat with the live one.</p>
       <table>
         <thead>
           <tr>

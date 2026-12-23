@@ -1,7 +1,6 @@
 import { releasesRepo } from "@repo/harness";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "../page-head";
 
 export default async function EvaluationsPage() {
   const { principal } = await getAdminSession();
@@ -9,7 +8,8 @@ export default async function EvaluationsPage() {
   const runs = await releasesRepo(server.db, ctx).listEvals();
   return (
     <>
-      <PageHead title="Evaluations" lede="Release-gate results for frozen agent versions." />
+      <h1>Evaluations</h1>
+      <p className="lede">Release-gate results for frozen agent versions.</p>
       {runs.map((r) => (
         <section key={r.id} className="panel">
           <h2>

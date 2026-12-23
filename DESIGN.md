@@ -5,28 +5,28 @@
 - Artifact type: composite. Marketing landing, auth, AI chat, admin console, and Agent Studio.
 - Positioning: technical | utilitarian
 - Audience: assessment reviewers and org admins | Primary action: open Studio, publish a guarded agent, or chat with a live agent
-- Adjectives: quiet, precise, printed, painted, operational
+- Adjectives: quiet, precise, paper-like, painted, operational
 - Visual word translations:
-  - quiet -> pale indigo canvas, thin rules, one accent
-  - precise -> compact admin type, tabular figures, 10px control radius
-  - printed -> Bayer 8×8 dither on canvas, card corners, and buttons
+  - quiet -> light gray canvas, thin rules, no decorative color
+  - precise -> compact admin type, tabular figures, 8px control radius
+  - paper-like -> dotted screen over white surfaces
   - painted -> the existing landscape illustration as the only imagery
-  - operational -> grouped sidebar, dense tables, indigo primary actions
-- Aesthetic essence (3 words): indigo, dither, landscape
-- Single-minded proposition: a calm operations tool with a printed dither touch and one painted landscape
-- References: admire the provided screens for indigo admin chrome, dithered cards and buttons, serif headings, grouped sidebar, split landscape + form. Avoid cloning third-party logos or unused chrome such as Ask Claude.
+  - operational -> Linear-like sidebar, dense tables, black primary actions
+- Aesthetic essence (3 words): ink, paper, landscape
+- Single-minded proposition: a calm operations tool with one painted landscape, not a dark SaaS hero
+- References: admire the provided screens for light Linear-like admin chrome, white rounded cards, black buttons, dotted paper, split landscape + form. Avoid cloning Aceternity logos, product names, or copy. Avoid the previous dark landscape hero and blue accent.
 - Mode: light | Density: airy on landing and sign-in, dense in admin
 - Constraints: Next.js App Router, CSS modules + global CSS, no new UI libraries. WCAG 2.2 AA. Existing `/hero.jpg` is the landscape.
 
 ## Aesthetic
 
-- Direction: bespoke transposition of the dither reference screens onto Agent Foundation
-- Defining trait: Bayer dither on a pale indigo canvas, indigo serif headings, and one painted landscape panel
-- Signature move: dithered card corners and button fills, plus the floating quote card on the landscape
+- Direction: bespoke transposition of the reference screens onto Agent Foundation
+- Defining trait: paper surfaces with a 4px dotted screen, ink type, and one painted landscape panel
+- Signature move: a floating white quote card sitting on the painted landscape, used on the landing page and sign-in
 
 ## Typography
 
-- Display: Fraunces | source: Google Fonts | license: OFL
+- Display: Outfit | source: Google Fonts | license: OFL
 - Body: Figtree | source: Google Fonts | license: OFL
 - Mono: IBM Plex Mono | source: Google Fonts | license: OFL
 - Scale: ratio 1.2 (admin stays tighter), base 16px
@@ -43,18 +43,17 @@
 
 ## Color
 
-- Strategy: indigo ink on a pale dithered canvas. Accent is indigo. Semantic green and red only for success and error.
-- Distribution: 60 pale canvas / 30 indigo and gray / 10 landscape and semantic
+- Strategy: near-black ink on cool paper. Accent is ink, not indigo. Semantic green and red only for success and error.
+- Distribution: 60 paper / 30 ink and gray / 10 landscape and semantic
 - Palette (role -> OKLCH | hex):
-  - bg: oklch(0.975 0.012 275) | #f4f5fb
-  - surface: oklch(0.995 0.004 275) | #fcfcfe
-  - fg: oklch(0.28 0.06 275) | #2a2f4a
-  - muted: oklch(0.52 0.04 275) | #6d7394
-  - border: oklch(0.9 0.02 275) | #dddff0
-  - accent: oklch(0.48 0.18 275) | #4f5fd6
+  - bg: oklch(0.97 0.004 250) | #f4f5f7
+  - surface: oklch(0.995 0.002 250) | #fcfcfd
+  - fg: oklch(0.22 0.01 250) | #1c1e22
+  - muted: oklch(0.5 0.012 250) | #6b6e76
+  - border: oklch(0.9 0.006 250) | #e2e3e7
+  - accent: oklch(0.22 0.01 250) | #1c1e22
   - accent-fg: oklch(0.99 0 0) | #fcfcfc
-  - heading: oklch(0.38 0.14 275) | #2f3d9a
-  - sidebar: oklch(0.985 0.008 275) | #f7f8fc
+  - sidebar: oklch(0.955 0.005 250) | #eef0f3
   - success: oklch(0.5 0.12 155) | #2f7a4d
   - warning: oklch(0.7 0.12 75) | #b8860b
   - error: oklch(0.55 0.18 25) | #c2412d
@@ -63,7 +62,7 @@
 ## Spacing, radius, shadow
 
 - Spacing base: 4px, scale: 4, 8, 12, 16, 24, 32, 48, 64
-- Radius: 10px controls, 14px cards. Pills for nav, filters, and status chips.
+- Radius: 8px controls, 12px cards. Pills only for small status chips.
 - Shadow approach: defined edge. 1px border, no drop shadow on the same element.
 
 ## Layout and composition
@@ -76,7 +75,7 @@
 
 ## Components and states
 
-- Button hierarchy: primary filled indigo with a dither overlay, secondary outlined, tertiary text. Hover darkens. Disabled 50% opacity. Focus ring 2px indigo offset 2px.
+- Button hierarchy: primary filled ink, secondary outlined, tertiary text. Hover darkens or fills gray. Disabled 50% opacity. Focus ring 2px ink offset 2px.
 - Inputs: visible labels, 8px radius, 1px border, error text in `--error`
 - Tables: left-align text, tabular-nums on figures, 1px row rules, 13px
 - Overlays: none in this restyle
@@ -92,7 +91,7 @@
 
 ## Iconography
 
-- Set: small inline SVG marks in the admin sidebar. No icon library.
+- Set: none. Text labels only. No emoji icons.
 
 ## Imagery and illustration
 
@@ -115,22 +114,22 @@
 
 ```css
 :root {
-  --font-display: "Fraunces", serif;
+  --font-display: "Outfit", sans-serif;
   --font-body: "Figtree", sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
-  --bg: oklch(0.975 0.012 275);
-  --surface: oklch(0.995 0.004 275);
-  --sidebar: oklch(0.985 0.008 275);
-  --fg: oklch(0.28 0.06 275);
-  --muted: oklch(0.52 0.04 275);
-  --border: oklch(0.9 0.02 275);
-  --accent: oklch(0.48 0.18 275);
+  --bg: oklch(0.97 0.004 250);
+  --surface: oklch(0.995 0.002 250);
+  --sidebar: oklch(0.955 0.005 250);
+  --fg: oklch(0.22 0.01 250);
+  --muted: oklch(0.5 0.012 250);
+  --border: oklch(0.9 0.006 250);
+  --accent: oklch(0.22 0.01 250);
   --accent-fg: oklch(0.99 0 0);
-  --heading: oklch(0.38 0.14 275);
   --success: oklch(0.5 0.12 155);
   --error: oklch(0.55 0.18 25);
-  --radius-control: 10px;
-  --radius-card: 14px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --dot: radial-gradient(oklch(0.22 0.01 250 / 0.12) 0.7px, transparent 0.8px) 0 0 / 4px 4px;
 }
 ```
 
@@ -150,4 +149,3 @@
 - 2026-12-22: initial system from the provided reference screens, transposed onto Agent Foundation.
 - 2026-12-22: browser audit passed after Studio breakpoint and titlebar spacing fixes.
 - 2026-12-23: admin restyle from the later reference screens. Cards, status badges, filter pills, and the Studio release steps use existing data only. Export, Ask Claude, and unused toolbar icons were left out.
-- 2026-12-23: dither touch from the indigo reference screens. Bayer dither is CSS, not a new UI library. Last eval score stays on Overview. Ask Claude stays out.

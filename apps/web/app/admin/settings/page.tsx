@@ -2,7 +2,6 @@ import { apikey, member, user } from "@repo/core/schema";
 import { eq } from "drizzle-orm";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "../page-head";
 import { SecretsPanel } from "./secrets-panel";
 
 export default async function SettingsPage() {
@@ -19,7 +18,8 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHead title="Settings" lede="Members, API keys, and organization secrets." />
+      <h1>Settings</h1>
+      <p className="lede">Members, API keys, and organization secrets.</p>
       <h2>Members</h2>
       <table>
         <thead>

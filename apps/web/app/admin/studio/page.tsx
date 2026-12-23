@@ -10,7 +10,6 @@ export default async function StudioPage() {
   if (!can(ctx, "agents:write")) {
     return (
       <>
-        <p className="kicker">Agent Foundation · Studio</p>
         <h1>Studio</h1>
         <p>Only admins can design agents.</p>
       </>

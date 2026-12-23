@@ -1,8 +1,7 @@
 .page {
   min-height: 100vh;
   background-color: var(--surface);
-  background-image: var(--dither);
-  background-size: 8px 8px;
+  background-image: var(--dot);
   color: var(--fg);
 }
 
@@ -15,15 +14,11 @@
   padding: 1.1rem 1.5rem;
 }
 .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: var(--font-display), serif;
+  font-family: var(--font-display), sans-serif;
   font-weight: 600;
   font-size: 1.05rem;
   letter-spacing: -0.03em;
   text-decoration: none;
-  color: var(--heading);
 }
 .links {
   display: flex;
@@ -62,10 +57,7 @@
   font-size: 0.875rem;
 }
 .btnPrimary {
-  background-color: var(--accent);
-  background-image: var(--dither-light);
-  background-size: 5px 5px;
-  background-blend-mode: overlay;
+  background: var(--accent);
   color: var(--accent-fg);
 }
 .btnPrimary:hover {
@@ -94,7 +86,7 @@
 }
 .title {
   margin: 0;
-  font-family: var(--font-display), serif;
+  font-family: var(--font-display), sans-serif;
   font-size: clamp(2.25rem, 5vw, 3.5rem);
   line-height: 1.08;
   letter-spacing: -0.03em;
@@ -123,8 +115,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--bg);
-  background-image: var(--dither);
-  background-size: 7px 7px;
   scroll-margin-top: 2rem;
 }
 .window,
@@ -249,18 +239,6 @@
   overflow: hidden;
   background: url("/hero.jpg") center 35% / cover no-repeat;
 }
-.landscape::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: var(--dither), var(--dither-light);
-  background-size:
-    5px 5px,
-    5px 5px;
-  mix-blend-mode: overlay;
-  opacity: 0.72;
-}
 .quote {
   position: absolute;
   left: clamp(1.25rem, 6vw, 4rem);
@@ -312,25 +290,10 @@
   list-style: none;
 }
 .bento li {
-  position: relative;
-  overflow: hidden;
   padding: 1.35rem 1.25rem 1.4rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-}
-.bento li::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 7rem;
-  height: 5rem;
-  pointer-events: none;
-  background-image: var(--dither);
-  background-size: 6px 6px;
-  opacity: 0.4;
-  mask-image: radial-gradient(120% 120% at 100% 0%, #000 0%, transparent 72%);
 }
 .bento h3 {
   margin: 0 0 0.55rem;

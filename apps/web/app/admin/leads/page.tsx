@@ -2,7 +2,6 @@ import { leadsRepo } from "@repo/capabilities";
 import Link from "next/link";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "../page-head";
 
 export default async function LeadsPage() {
   const { principal } = await getAdminSession();
@@ -10,7 +9,8 @@ export default async function LeadsPage() {
   const rows = await leadsRepo(server.db, ctx).list();
   return (
     <>
-      <PageHead title="Leads" lede="Captured contacts and the next action for each one." />
+      <h1>Leads</h1>
+      <p className="lede">Captured contacts and the next action for each one.</p>
       <table>
         <thead>
           <tr>

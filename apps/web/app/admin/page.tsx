@@ -6,7 +6,6 @@ import { count, eq } from "drizzle-orm";
 import Link from "next/link";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "./page-head";
 
 function seconds(ms: number | null) {
   if (ms === null) return "n/a";
@@ -39,10 +38,10 @@ export default async function AdminHome() {
 
   return (
     <>
-      <PageHead
-        title="Overview"
-        lede={`${orgName} workspace is ${ready ? (ready.status === "ok" ? "ready" : "degraded") : "open"}.`}
-      />
+      <h1>Overview</h1>
+      <p className="lede">
+        {orgName} workspace is {ready ? (ready.status === "ok" ? "ready" : "degraded") : "open"}.
+      </p>
 
       <section className="heroMetric">
         <div>

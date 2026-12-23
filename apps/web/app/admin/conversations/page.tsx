@@ -1,7 +1,6 @@
 import { conversationsRepo } from "@repo/harness";
 import { server } from "@/lib/server";
 import { getAdminSession } from "@/lib/session";
-import { PageHead } from "../page-head";
 import { ConversationTable } from "./filters";
 
 export default async function ConversationsPage() {
@@ -10,7 +9,8 @@ export default async function ConversationsPage() {
   const rows = await conversationsRepo(server.db, ctx).list();
   return (
     <>
-      <PageHead title="Conversations" lede="Recent activity across every channel." />
+      <h1>Conversations</h1>
+      <p className="lede">Recent activity across every channel.</p>
       <ConversationTable
         rows={rows.map((c) => ({
           id: c.id,

@@ -1,14 +1,13 @@
 :root {
-  --bg: oklch(0.975 0.012 275);
-  --surface: oklch(0.995 0.004 275);
-  --sidebar: oklch(0.985 0.008 275);
-  --fg: oklch(0.28 0.06 275);
-  --muted: oklch(0.52 0.04 275);
-  --border: oklch(0.9 0.02 275);
-  --accent: oklch(0.48 0.18 275);
-  --accent-hover: oklch(0.42 0.18 275);
+  --bg: oklch(0.97 0.004 250);
+  --surface: oklch(0.995 0.002 250);
+  --sidebar: oklch(0.955 0.005 250);
+  --fg: oklch(0.22 0.01 250);
+  --muted: oklch(0.5 0.012 250);
+  --border: oklch(0.9 0.006 250);
+  --accent: oklch(0.22 0.01 250);
+  --accent-hover: oklch(0.16 0.01 250);
   --accent-fg: oklch(0.99 0 0);
-  --heading: oklch(0.38 0.14 275);
   --success: oklch(0.5 0.12 155);
   --warning: oklch(0.7 0.12 75);
   --error: oklch(0.55 0.18 25);
@@ -16,11 +15,9 @@
   --ink-950: var(--fg);
   --ink-900: var(--fg);
   --line: var(--border);
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --dither: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Crect fill='%234f5fd6' x='0' y='0' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='4' y='0' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='2' y='1' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='6' y='1' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='1' y='2' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='5' y='2' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='3' y='3' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='7' y='3' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='0' y='4' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='4' y='4' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='2' y='5' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='6' y='5' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='1' y='6' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='5' y='6' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='3' y='7' width='1' height='1'/%3E%3Crect fill='%234f5fd6' x='7' y='7' width='1' height='1'/%3E%3C/svg%3E");
-  --dither-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' shape-rendering='crispEdges'%3E%3Crect fill='%23ffffff' x='0' y='0' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='4' y='0' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='2' y='1' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='6' y='1' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='1' y='2' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='5' y='2' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='3' y='3' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='7' y='3' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='0' y='4' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='4' y='4' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='2' y='5' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='6' y='5' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='1' y='6' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='5' y='6' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='3' y='7' width='1' height='1'/%3E%3Crect fill='%23ffffff' x='7' y='7' width='1' height='1'/%3E%3C/svg%3E");
-  --dot: var(--dither) 0 0 / 8px 8px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --dot: radial-gradient(oklch(0.22 0.01 250 / 0.12) 0.7px, transparent 0.8px) 0 0 / 4px 4px;
   --dur-fast: 150ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -44,10 +41,9 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-display), serif;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display), sans-serif;
+  letter-spacing: -0.02em;
   font-weight: 550;
-  color: var(--heading);
 }
 a {
   color: inherit;
@@ -88,35 +84,6 @@ select {
   color: var(--error);
 }
 
-.mark {
-  display: inline-grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 0.45rem;
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: 0.85rem;
-  line-height: 1;
-}
-.kicker {
-  margin: 0 0 0.35rem;
-  color: oklch(0.62 0.08 75);
-  font-family: var(--font-mono), monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.ditherTitle {
-  background-image: linear-gradient(180deg, var(--heading), oklch(0.4 0.15 275)), var(--dither-light);
-  background-size:
-    auto,
-    3px 3px;
-  background-blend-mode: soft-light;
-  background-clip: text;
-  color: transparent;
-}
-
 .admin {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
@@ -126,23 +93,18 @@ select {
 .admin aside {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  min-height: 100dvh;
-  padding: 1rem 0.75rem 1.1rem;
-  overflow: auto;
+  gap: 1rem;
+  padding: 1rem 0.75rem;
   background: var(--sidebar);
   border-right: 1px solid var(--border);
 }
 .admin .brand {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
+  display: block;
   padding: 0.25rem 0.5rem;
-  font-family: var(--font-display), serif;
+  font-family: var(--font-display), sans-serif;
   font-weight: 600;
   letter-spacing: -0.03em;
   text-decoration: none;
-  color: var(--heading);
 }
 .admin .org {
   margin: 0;
@@ -153,62 +115,26 @@ select {
 .admin nav {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  flex: 1;
-}
-.admin .navGroup {
-  display: flex;
-  flex-direction: column;
   gap: 0.125rem;
-}
-.admin .navLabel {
-  margin: 0 0 0.2rem;
-  padding: 0 0.625rem;
-  color: var(--muted);
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  flex: 1;
 }
 .admin nav a {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
   min-height: 2.25rem;
   padding: 0 0.625rem;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   color: var(--fg);
   text-decoration: none;
   font-size: 0.875rem;
 }
-.admin nav a svg {
-  width: 0.95rem;
-  height: 0.95rem;
-  flex: none;
-}
 .admin nav a:hover {
-  background: oklch(0.95 0.02 275);
+  background: oklch(0.93 0.005 250);
 }
 .admin nav a[aria-current="page"] {
-  background-color: var(--accent);
-  color: var(--accent-fg);
+  background: var(--surface);
   font-weight: 600;
-  background-image: var(--dither-light);
-  background-size: 5px 5px;
-  background-blend-mode: overlay;
-}
-.admin .count {
-  margin-left: auto;
-  min-width: 1.25rem;
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  background: oklch(0.93 0.03 275);
-  color: var(--heading);
-  font-size: 0.7rem;
-  text-align: center;
-}
-.admin nav a[aria-current="page"] .count {
-  background: oklch(0.99 0 0 / 0.2);
-  color: var(--accent-fg);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .admin .account {
   display: flex;
@@ -219,26 +145,22 @@ select {
   font-size: 0.75rem;
   color: var(--muted);
 }
-.admin main {
-  padding: 1.25rem 1.35rem 2rem;
-  background-color: var(--bg);
-  background-image: var(--dither);
-  background-size: 8px 8px;
+.admin .account em {
+  font-style: normal;
+  color: var(--fg);
 }
-.adminPanel {
-  min-height: calc(100dvh - 3.25rem);
-  padding: 1.5rem 1.6rem 2rem;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
+.admin main {
+  padding: 1.75rem 2rem 2.5rem;
+  background-color: var(--bg);
+  background-image: var(--dot);
 }
 .admin h1 {
   margin: 0 0 0.35rem;
-  font-size: 2rem;
+  font-size: 1.75rem;
 }
 .admin h2 {
   margin: 1.5rem 0 0.75rem;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 .admin p {
   color: var(--muted);
@@ -282,9 +204,7 @@ select {
   display: flex;
   gap: 0.75rem;
 }
-.admin td.actions a,
-.admin td a {
-  color: var(--heading);
+.admin td.actions a {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -334,50 +254,21 @@ select {
   box-shadow: inset 0 0 0 1px var(--border);
   text-decoration: none;
   font-size: 0.8125rem;
-  background-image: none;
 }
 .admin .pills button[aria-pressed="true"],
 .admin .pills a[aria-current="page"],
 .admin .pills li a[aria-current="page"] {
-  background-color: var(--accent);
-  background-image: var(--dither-light);
-  background-size: 5px 5px;
-  background-blend-mode: overlay;
+  background: var(--accent);
   color: var(--accent-fg);
   box-shadow: none;
 }
 .admin .pills button:hover:not(:disabled) {
-  background: oklch(0.95 0.02 275);
+  background: oklch(0.93 0.005 250);
   color: var(--fg);
 }
 .admin .pills button[aria-pressed="true"]:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background: var(--accent-hover);
   color: var(--accent-fg);
-}
-.panel,
-.heroMetric,
-.cards li,
-.collectionCard,
-.toolbar {
-  position: relative;
-  overflow: hidden;
-}
-.panel::after,
-.heroMetric::after,
-.cards li::after,
-.collectionCard::after,
-.toolbar::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 7.5rem;
-  height: 5.2rem;
-  pointer-events: none;
-  background-image: var(--dither);
-  background-size: 6px 6px;
-  opacity: 0.45;
-  mask-image: radial-gradient(120% 120% at 100% 0%, #000 0%, transparent 72%);
 }
 .panel {
   padding: 1rem 1.1rem;
@@ -393,7 +284,7 @@ select {
   padding: 1.1rem 1.2rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: oklch(0.985 0.01 275);
+  background: var(--surface);
 }
 .heroMetric h2 {
   margin: 0 0 0.5rem;
@@ -404,24 +295,20 @@ select {
 .heroMetric strong {
   display: block;
   margin: 0.35rem 0 0.75rem;
-  font-family: var(--font-display), serif;
-  font-size: 2.6rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: 2.4rem;
   letter-spacing: -0.04em;
-  color: var(--heading);
 }
 .bar {
   height: 0.45rem;
   border-radius: 999px;
-  background: oklch(0.93 0.02 275);
+  background: oklch(0.92 0.004 250);
   overflow: hidden;
 }
 .bar > span {
   display: block;
   height: 100%;
-  background-color: var(--accent);
-  background-image: var(--dither-light);
-  background-size: 4px 4px;
-  background-blend-mode: overlay;
+  background: var(--accent);
 }
 .cards {
   display: grid;
@@ -458,12 +345,12 @@ select {
 .cards strong {
   display: block;
   margin-top: 0.35rem;
-  font-family: var(--font-display), serif;
-  font-size: 1.55rem;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.45rem;
   font-weight: 550;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--heading);
+  color: var(--fg);
 }
 .collectionGrid {
   display: grid;
@@ -515,11 +402,11 @@ select {
 }
 .steps li[data-state="done"],
 .steps li[data-state="current"] {
-  color: var(--heading);
+  color: var(--fg);
 }
 .steps li[data-state="done"]::before,
 .steps li[data-state="current"]::before {
-  background: var(--accent);
+  background: var(--fg);
 }
 .steps li[data-state="current"] {
   font-weight: 600;
@@ -544,36 +431,35 @@ select {
   background: var(--surface);
   color: var(--fg);
 }
-.admin button,
-.admin a.btn {
+.admin button {
   min-height: 2.25rem;
   padding: 0.4rem 0.85rem;
   border: 0;
   border-radius: var(--radius-control);
-  background-color: var(--accent);
-  background-image: var(--dither-light);
-  background-size: 5px 5px;
-  background-blend-mode: overlay;
+  background: var(--accent);
   color: var(--accent-fg);
   cursor: pointer;
-  text-decoration: none;
-}
-.admin a.btn {
-  display: inline-flex;
-  align-items: center;
 }
 .admin button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.admin button:hover:not(:disabled),
-.admin a.btn:hover {
-  background-color: var(--accent-hover);
+.admin button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.admin a.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-fg);
+  text-decoration: none;
 }
 .admin .signOut {
   align-self: flex-start;
   background: transparent;
-  background-image: none;
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--border);
 }

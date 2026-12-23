@@ -63,7 +63,6 @@ export function Studio({ agents }: { agents: AgentOption[] }) {
 
   return (
     <div className={styles.page}>
-      <p className="kicker">Agent Foundation · Studio</p>
       <h1>Studio</h1>
       <p className="lede">Describe the agent you want. Publishing still needs evaluation.</p>
       <div className="pills">

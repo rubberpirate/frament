@@ -12,7 +12,6 @@ export default async function LeadDetail({ params }: { params: Promise<{ id: str
   if (!lead) throw new AppError("NOT_FOUND", "Lead not found");
   return (
     <>
-      <p className="kicker">Agent Foundation · Leads</p>
       <h1>{lead.name}</h1>
       <p>Email: {lead.email}</p>
       <p>Company: {lead.company ?? "—"}</p>

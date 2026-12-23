@@ -7,18 +7,6 @@
   position: relative;
   background: url("/hero.jpg") center / cover no-repeat;
 }
-.art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: var(--dither), var(--dither-light);
-  background-size:
-    5px 5px,
-    5px 5px;
-  mix-blend-mode: overlay;
-  opacity: 0.7;
-}
 .quote {
   position: absolute;
   left: clamp(1.25rem, 5vw, 3rem);
@@ -48,8 +36,7 @@
   justify-content: center;
   padding: 2.5rem clamp(1.5rem, 6vw, 4.5rem);
   background-color: var(--surface);
-  background-image: var(--dither);
-  background-size: 8px 8px;
+  background-image: var(--dot);
 }
 .logo {
   font-family: var(--font-display), sans-serif;
@@ -93,10 +80,7 @@
   margin-top: 0.35rem;
   border: 0;
   border-radius: var(--radius-control);
-  background-color: var(--accent);
-  background-image: var(--dither-light);
-  background-size: 5px 5px;
-  background-blend-mode: overlay;
+  background: var(--accent);
   color: var(--accent-fg);
   font-weight: 500;
   cursor: pointer;
