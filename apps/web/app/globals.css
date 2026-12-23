@@ -269,6 +269,15 @@ select {
 .badge[data-tone="warn"]::before {
   background: var(--warning);
 }
+.badge[data-tone="error"]::before {
+  background: var(--error);
+}
+.admin .toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+}
 .pills {
   display: flex;
   flex-wrap: wrap;
