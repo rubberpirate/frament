@@ -7,7 +7,15 @@ import styles from "./chat.module.css";
 import { ConsentCard } from "./consent-card";
 import { normalizeCitations, RichText } from "./rich-text";
 
-type Props = { org: string; agent: string; name: string; consentText: string };
+type Props = {
+  name: string;
+  consentText: string;
+  org?: string;
+  agent?: string;
+  /** When set, the chat talks to the draft playground instead of the live published agent. */
+  playgroundAgentId?: string;
+  onClose?: () => void;
+};
 type Outcome = { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } };
 type Source = { ref: number; source: string };
 
@@ -18,13 +26,21 @@ const textOf = (m: UIMessage) =>
     .map((p) => p.text)
     .join("");
 
+function chatApi(props: Props) {
+  return props.playgroundAgentId ? "/api/studio/playground" : `/api/chat/${props.org}/${props.agent}`;
+}
+
 /** Loads (or starts) this tab's conversation, then mounts the chat. "New chat" swaps the conversation id. */
 export function Chat(props: Props) {
-  const api = `/api/chat/${props.org}/${props.agent}`;
-  const storageKey = `chat:${props.org}/${props.agent}`;
+  const api = chatApi(props);
+  const storageKey = props.playgroundAgentId ? null : `chat:${props.org}/${props.agent}`;
   const [session, setSession] = useState<{ id: string; messages: UIMessage[] } | null>(null);
 
   useEffect(() => {
+    if (!storageKey) {
+      setSession({ id: crypto.randomUUID(), messages: [] });
+      return;
+    }
     const id = sessionStorage.getItem(storageKey);
     if (!id) {
       const fresh = crypto.randomUUID();
@@ -40,20 +56,27 @@ export function Chat(props: Props) {
 
   function newChat() {
     const fresh = crypto.randomUUID();
-    sessionStorage.setItem(storageKey, fresh);
+    if (storageKey) sessionStorage.setItem(storageKey, fresh);
     setSession({ id: fresh, messages: [] });
   }
 
   return (
-    <div className={styles.page}>
+    <div className={props.onClose ? `${styles.page} ${styles.popup}` : styles.page}>
       <header className={styles.header}>
         <div>
           <h1>{props.name}</h1>
           <p>AI assistant · answers cite their sources</p>
         </div>
-        <button type="button" className={styles.ghost} onClick={newChat} disabled={!session}>
-          New chat
-        </button>
+        <div className={styles.headerActions}>
+          <button type="button" className={styles.ghost} onClick={newChat} disabled={!session}>
+            New chat
+          </button>
+          {props.onClose && (
+            <button type="button" className={styles.ghost} onClick={props.onClose}>
+              Close
+            </button>
+          )}
+        </div>
       </header>
       {session ? (
         <Conversation
@@ -78,10 +101,16 @@ function Conversation(props: Props & { api: string; conversationId: string; init
         // The server keeps the history; only the new message is sent, with its id as the idempotency key.
         prepareSendMessagesRequest: ({ id, messages }) => {
           const last = messages[messages.length - 1];
-          return { body: { conversationId: id, message: { id: last?.id, text: last ? textOf(last) : "" } } };
+          return {
+            body: {
+              conversationId: id,
+              ...(props.playgroundAgentId ? { agentId: props.playgroundAgentId } : {}),
+              message: { id: last?.id, text: last ? textOf(last) : "" },
+            },
+          };
         },
       }),
-    [props.api],
+    [props.api, props.playgroundAgentId],
   );
   const { messages, sendMessage, setMessages, status, error, clearError } = useChat({
     id: props.conversationId,

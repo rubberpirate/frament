@@ -3,6 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart, type UIMessage } from "ai";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { PlaygroundDialog } from "../playground-dialog";
 import styles from "./studio.module.css";
 
 type AgentOption = { id: string; slug: string; name: string };
@@ -29,16 +30,16 @@ async function readError(res: Response) {
   return body?.error?.message ?? `Request failed (${res.status})`;
 }
 
-export function Studio({ agents }: { agents: AgentOption[] }) {
+export function Studio({ agents, consentText }: { agents: AgentOption[]; consentText: string }) {
   const [agentId, setAgentId] = useState<string | "new" | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [playgroundId, setPlaygroundId] = useState<string | null>(null);
+  const [playgroundOpen, setPlaygroundOpen] = useState(false);
 
   function open(next: string) {
     setAgentId(next);
     setDraft(null);
-    setPlaygroundId(null);
+    setPlaygroundOpen(false);
     setConversationId(crypto.randomUUID());
     if (next !== "new") {
       fetch(`/api/studio/draft?agentId=${next}`)
@@ -111,13 +112,14 @@ export function Studio({ agents }: { agents: AgentOption[] }) {
         <section>
           <h2>Draft</h2>
           {draft ? (
-            <DraftPanel
-              draft={draft}
-              onDraft={setDraft}
-              onPlayground={() => setPlaygroundId(crypto.randomUUID())}
-            >
-              {playgroundId && (
-                <Playground key={playgroundId} conversationId={playgroundId} agentId={draft.id} />
+            <DraftPanel draft={draft} onDraft={setDraft} onPlayground={() => setPlaygroundOpen(true)}>
+              {playgroundOpen && (
+                <PlaygroundDialog
+                  agentId={draft.id}
+                  name={(draft.config as { name?: string }).name ?? draft.slug}
+                  consentText={consentText}
+                  onClose={() => setPlaygroundOpen(false)}
+                />
               )}
             </DraftPanel>
           ) : (
@@ -153,6 +155,26 @@ function DraftPanel(props: {
   async function reload() {
     const res = await fetch(`/api/studio/draft?agentId=${draft.id}`);
     if (res.ok) props.onDraft((await res.json()) as Draft);
+  }
+
+  async function saveCollections(config: unknown) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/studio/draft", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ agentId: draft.id, config }),
+      });
+      if (!res.ok) throw new Error(await readError(res));
+      await reload();
+      setMessage("Draft saved.");
+    } catch (error) {
+      await reload();
+      setMessage(error instanceof Error ? error.message : "Could not save the draft");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveConfig() {
@@ -328,15 +350,16 @@ function DraftPanel(props: {
                     if (current.has(collection.slug)) current.delete(collection.slug);
                     else current.add(collection.slug);
                     config.knowledge = { ...config.knowledge, collectionIds: [...current] };
-                    setConfigText(JSON.stringify(config, null, 2));
                     props.onDraft({ ...draft, config });
+                    setConfigText(JSON.stringify(config, null, 2));
+                    void saveCollections(config);
                   }}
                 />
                 {collection.name} ({collection.slug})
               </label>
             );
           })}
-          <p>Tick a collection, then Save draft.</p>
+          <p>Ticking a collection saves the draft immediately.</p>
         </fieldset>
       )}
       <details>
@@ -368,7 +391,7 @@ function DraftPanel(props: {
         </button>
       </details>
       <div>
-        <button type="button" className="signOut" onClick={props.onPlayground}>
+        <button type="button" className="signOut" disabled={busy} onClick={props.onPlayground}>
           Test in playground
         </button>
         <button type="button" disabled={busy} onClick={() => release("candidate")}>
@@ -470,39 +493,6 @@ function Builder(props: {
         placeholder="Create a support agent that answers product questions…"
       />
     </section>
-  );
-}
-
-function Playground({ conversationId, agentId }: { conversationId: string; agentId: string }) {
-  const { messages, sendMessage, status, error, clearError } = useChat({
-    transport: new DefaultChatTransport({
-      api: "/api/studio/playground",
-      prepareSendMessagesRequest: ({ messages }) => {
-        const last = messages.at(-1);
-        return {
-          body: {
-            conversationId,
-            agentId,
-            message: { id: last?.id, text: last ? textOf(last) : "" },
-          },
-        };
-      },
-    }),
-  });
-  const busy = status === "submitted" || status === "streaming";
-  return (
-    <div className={styles.chat}>
-      <h3>Playground</h3>
-      <ChatThread messages={messages} status={status} error={error} empty="Ask the draft a question." />
-      <Composer
-        disabled={busy}
-        onSend={(text) => {
-          clearError();
-          sendMessage({ text });
-        }}
-        placeholder="Ask the draft…"
-      />
-    </div>
   );
 }
 

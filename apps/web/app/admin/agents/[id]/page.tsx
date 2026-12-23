@@ -1,3 +1,4 @@
+import { CONSENT_TEXT } from "@repo/capabilities";
 import { can, createFsBlobStore, knowledgeRepo } from "@repo/core";
 import { organization } from "@repo/core/schema";
 import { agentsRepo, releasesRepo } from "@repo/harness";
@@ -74,6 +75,8 @@ export default async function AgentManagePage({ params }: { params: Promise<{ id
       {canWrite && draft ? (
         <AgentManage
           agentId={draft.id}
+          name={listed.name}
+          consentText={CONSENT_TEXT}
           config={draft.config}
           evalCases={(await agents.evalCases(id)) ?? []}
           collections={collections.map((c) => ({ slug: c.slug, name: c.name }))}
