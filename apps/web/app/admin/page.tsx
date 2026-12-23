@@ -32,11 +32,7 @@ export default async function AdminHome() {
     : [{ n: 0 }];
   const agents = await agentsRepo(server.db, ctx).list();
   const evals = can(ctx, "evals:read") ? await releasesRepo(server.db, ctx).listEvals(20) : [];
-  const completed = evals.filter((e) => e.status === "completed" && e.passRate !== null);
-  const avgPass =
-    completed.length === 0
-      ? null
-      : completed.reduce((sum, e) => sum + (e.passRate ?? 0), 0) / completed.length;
+  const lastPass = evals.find((e) => e.status === "completed" && e.passRate !== null)?.passRate ?? null;
   const failRate =
     metrics && metrics.runs > 0 ? `${((metrics.failed / metrics.runs) * 100).toFixed(1)}%` : "n/a";
 
@@ -49,10 +45,10 @@ export default async function AdminHome() {
 
       <section className="heroMetric">
         <div>
-          <span className="sub">Recent eval pass rate</span>
-          <strong>{avgPass === null ? "n/a" : `${(avgPass * 100).toFixed(0)}%`}</strong>
+          <span className="sub">Last eval pass rate</span>
+          <strong>{lastPass === null ? "n/a" : `${(lastPass * 100).toFixed(0)}%`}</strong>
           <div className="bar" aria-hidden="true">
-            <span style={{ width: `${Math.round((avgPass ?? 0) * 100)}%` }} />
+            <span style={{ width: `${Math.round((lastPass ?? 0) * 100)}%` }} />
           </div>
         </div>
         <div>
