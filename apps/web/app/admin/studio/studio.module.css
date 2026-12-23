@@ -39,6 +39,28 @@
   background: var(--accent);
   color: var(--accent-fg);
 }
+.chat li.empty {
+  color: var(--muted);
+}
+.thinking {
+  color: var(--muted);
+  font-size: 0.875rem;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.error {
+  color: var(--error);
+  font-size: 0.875rem;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking {
+    animation: none;
+  }
+}
 .chat form {
   display: flex;
   flex-wrap: nowrap;

@@ -571,9 +571,22 @@ select {
   }
 }
 
+.thinking {
+  color: var(--muted);
+  font-size: 0.875rem;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .admin button,
-  .admin nav a {
+  .admin nav a,
+  .thinking {
     transition: none;
+    animation: none;
   }
 }

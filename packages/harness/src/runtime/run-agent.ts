@@ -7,7 +7,15 @@ import {
   type RequestContext,
   withTraceContext,
 } from "@repo/core";
-import { APICallError, isStepCount, type LanguageModel, type ModelMessage, RetryError, streamText } from "ai";
+import {
+  APICallError,
+  isStepCount,
+  type LanguageModel,
+  type ModelMessage,
+  RetryError,
+  streamText,
+  wrapLanguageModel,
+} from "ai";
 import type { Channel, ResolvedCapabilities } from "../catalog/catalog.ts";
 import type { AgentConfig } from "../config/agent-config.ts";
 import { assembleContext } from "../context/assemble.ts";
@@ -32,6 +40,24 @@ export type RunAgentInput = {
   knowledgeVersionIds: string[];
   abortSignal?: AbortSignal;
 };
+
+/**
+ * Groq rejects `tool_choice: none` when gpt-oss still emits a tool call. The last step already
+ * wants a text answer, so drop tools for that call and let the model write the reply.
+ */
+function textOnlyWhenToolsForbidden(model: LanguageModel): LanguageModel {
+  if (typeof model === "string") return model;
+  return wrapLanguageModel({
+    model: model as Parameters<typeof wrapLanguageModel>[0]["model"],
+    middleware: {
+      specificationVersion: "v4",
+      transformParams: async ({ params }) => {
+        if (params.toolChoice?.type !== "none") return params;
+        return { ...params, tools: undefined, toolChoice: { type: "auto" } };
+      },
+    },
+  });
+}
 
 function principalId(ctx: RequestContext): string {
   const p = ctx.principal;
@@ -116,7 +142,7 @@ export async function runAgent(input: RunAgentInput) {
     },
     () =>
       streamText({
-        model: input.model.model,
+        model: textOnlyWhenToolsForbidden(input.model.model),
         system,
         messages,
         tools,

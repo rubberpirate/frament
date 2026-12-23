@@ -109,7 +109,10 @@ export function studioTools(deps: StudioDeps) {
             description: s.description,
             addsTools: s.tools.map((t) => t.id),
           })),
-        collections: await deps.collections(tc.ctx),
+        collections: (await deps.collections(tc.ctx)).map((collection) => ({
+          slug: collection.slug,
+          name: collection.name,
+        })),
         modelAliases: ["chat-default", "chat-fast"],
       };
     },
@@ -258,6 +261,7 @@ export const builderSkill = defineSkill({
   description: "Turn an admin's plain-language request into a valid agent draft.",
   instructions: `- You help an admin design agents. You can only use tools, skills and knowledge collections from studio.get_catalog;
   never invent capabilities. If the admin asks for something no capability supports, say so plainly.
+- knowledge.collectionIds must be collection slugs from the catalog, never database ids.
 - Start by calling studio.get_catalog and studio.get_draft.
 - If no agent is open, call studio.create_agent with a short slug and a complete first draft. Otherwise call
   studio.update_draft with only the fields that change.

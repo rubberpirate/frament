@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, isTextUIPart, type UIMessage } from "ai";
+import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart, type UIMessage } from "ai";
 import { type FormEvent, useMemo, useState } from "react";
 
 const textOf = (m: UIMessage) =>
@@ -152,14 +152,24 @@ function Playground({ conversationId, agentId }: { conversationId: string; agent
       }),
     [conversationId, agentId],
   );
-  const { messages, sendMessage, status } = useChat({ transport });
+  const { messages, sendMessage, status, error, clearError } = useChat({ transport });
   const busy = status === "submitted" || status === "streaming";
+  const last = messages.at(-1);
+  const working =
+    status === "submitted"
+      ? "Thinking…"
+      : status === "streaming" && (!last || last.role === "user" || !textOf(last).trim())
+        ? last?.parts.some((part) => isToolUIPart(part) && getToolName(part) === "knowledge_search")
+          ? "Searching the knowledge base…"
+          : "Working…"
+        : null;
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const text = String(form.get("message") ?? "").trim();
     if (!text || busy) return;
+    clearError();
     sendMessage({ text });
     e.currentTarget.reset();
   }
@@ -168,12 +178,22 @@ function Playground({ conversationId, agentId }: { conversationId: string; agent
     <section>
       <h2>Playground</h2>
       <p>This chats with the saved draft. Write tools stay in sandbox mode and do not touch live leads.</p>
-      <ol>
-        {messages.map((m) => (
-          <li key={m.id}>
-            <strong>{m.role}:</strong> {textOf(m)}
+      <ol aria-live="polite" aria-busy={busy}>
+        {messages.map((m) => {
+          const text = textOf(m).trim();
+          if (m.role !== "user" && !text) return null;
+          return (
+            <li key={m.id}>
+              <strong>{m.role}:</strong> {text}
+            </li>
+          );
+        })}
+        {working && <li className="thinking">{working}</li>}
+        {(error || (last?.role === "user" && !busy)) && (
+          <li className="thinking" role="alert">
+            {error?.message || "The last reply was interrupted. Send the message again."}
           </li>
-        ))}
+        )}
       </ol>
       <form onSubmit={onSubmit}>
         <input name="message" placeholder="Ask the draft…" disabled={busy} />

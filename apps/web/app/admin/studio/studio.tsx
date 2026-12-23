@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, isTextUIPart, type UIMessage } from "ai";
+import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart, type UIMessage } from "ai";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import styles from "./studio.module.css";
 
@@ -430,7 +430,7 @@ function Builder(props: {
   agentId: string | null;
   onDraft: (draft: Draft | null) => void;
 }) {
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, error, clearError } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/studio",
       prepareSendMessagesRequest: ({ messages }) => {
@@ -445,6 +445,7 @@ function Builder(props: {
       },
     }),
   });
+  const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -459,16 +460,13 @@ function Builder(props: {
   return (
     <section className={styles.chat}>
       <h2>Builder</h2>
-      <ol>
-        {messages.map((m) => (
-          <li key={m.id} data-role={m.role}>
-            {textOf(m)}
-          </li>
-        ))}
-      </ol>
+      <ChatThread messages={messages} status={status} error={error} empty="Describe the agent you want." />
       <Composer
-        disabled={status !== "ready"}
-        onSend={(text) => sendMessage({ text })}
+        disabled={busy}
+        onSend={(text) => {
+          clearError();
+          sendMessage({ text });
+        }}
         placeholder="Create a support agent that answers product questions…"
       />
     </section>
@@ -476,7 +474,7 @@ function Builder(props: {
 }
 
 function Playground({ conversationId, agentId }: { conversationId: string; agentId: string }) {
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, error, clearError } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/studio/playground",
       prepareSendMessagesRequest: ({ messages }) => {
@@ -491,23 +489,71 @@ function Playground({ conversationId, agentId }: { conversationId: string; agent
       },
     }),
   });
+  const busy = status === "submitted" || status === "streaming";
   return (
     <div className={styles.chat}>
       <h3>Playground</h3>
-      <ol>
-        {messages.map((m) => (
-          <li key={m.id} data-role={m.role}>
-            {textOf(m)}
-          </li>
-        ))}
-      </ol>
+      <ChatThread messages={messages} status={status} error={error} empty="Ask the draft a question." />
       <Composer
-        disabled={status !== "ready"}
-        onSend={(text) => sendMessage({ text })}
+        disabled={busy}
+        onSend={(text) => {
+          clearError();
+          sendMessage({ text });
+        }}
         placeholder="Ask the draft…"
       />
     </div>
   );
+}
+
+function ChatThread(props: {
+  messages: UIMessage[];
+  status: string;
+  error: Error | undefined;
+  empty: string;
+}) {
+  const busy = props.status === "submitted" || props.status === "streaming";
+  const last = props.messages.at(-1);
+  const working = workingLabel(props.status, last);
+  const unanswered = last?.role === "user" && !busy;
+  return (
+    <ol aria-live="polite" aria-busy={busy}>
+      {props.messages.length === 0 && !busy && <li className={styles.empty}>{props.empty}</li>}
+      {props.messages.map((message) => {
+        const text = textOf(message).trim();
+        if (message.role !== "user" && !text) return null;
+        return (
+          <li key={message.id} data-role={message.role}>
+            {text}
+          </li>
+        );
+      })}
+      {working && (
+        <li className={styles.thinking} data-role="status">
+          {working}
+        </li>
+      )}
+      {(props.error || unanswered) && (
+        <li className={styles.error} data-role="status" role="alert">
+          {props.error?.message || "The last reply was interrupted. Send the message again."}
+        </li>
+      )}
+    </ol>
+  );
+}
+
+function workingLabel(status: string, last: UIMessage | undefined) {
+  if (status === "submitted") return "Thinking…";
+  if (status !== "streaming" || !last || last.role === "user")
+    return status === "streaming" ? "Working…" : null;
+  if (textOf(last).trim()) return null;
+  const pendingTool = last.parts.find((part) => isToolUIPart(part) && part.state !== "output-available");
+  if (!pendingTool || !isToolUIPart(pendingTool)) return "Working…";
+  const name = getToolName(pendingTool);
+  if (name === "studio_get_catalog") return "Reading the catalog…";
+  if (name === "studio_create_agent" || name === "studio_update_draft") return "Saving the draft…";
+  if (name === "knowledge_search") return "Searching the knowledge base…";
+  return "Working…";
 }
 
 function Composer(props: { disabled: boolean; onSend: (text: string) => void; placeholder: string }) {

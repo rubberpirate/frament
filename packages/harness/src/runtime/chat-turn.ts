@@ -150,6 +150,7 @@ export async function chatTurn(input: ChatTurnInput) {
         stream: result.stream,
         originalMessages: [...prior, userMessage],
         generateMessageId: () => crypto.randomUUID(),
+        onError: () => "The assistant could not finish this turn. Try again.",
         onEnd: async ({ responseMessage }) => {
           await conversations.addAssistantMessage(conversationId, {
             uiId: responseMessage.id,

@@ -66,6 +66,13 @@ describe("studio tools", () => {
     expect((await conversationsRepo(db, ctx).get(conversationId)).state).toEqual(before);
   });
 
+  test("the catalog offers collection slugs, not database ids", async () => {
+    const listed = (await call("studio.get_catalog", {})) as {
+      collections: { slug: string; name: string; id?: string }[];
+    };
+    expect(listed.collections).toEqual([{ slug: "orbitly-kb", name: "KB" }]);
+  });
+
   test("an unknown knowledge collection is rejected", async () => {
     const error = await call("studio.update_draft", {
       patch: { knowledge: { collectionIds: ["not-a-collection"] } },

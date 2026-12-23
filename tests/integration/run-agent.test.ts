@@ -134,7 +134,9 @@ describe("runAgent", () => {
     const run = await start(model, { config: limited });
     expect(await settle(run)).toMatchObject({ status: "succeeded", stepCount: 2 });
     expect(model.doStreamCalls[0]?.toolChoice).toEqual({ type: "auto" });
-    expect(model.doStreamCalls[1]?.toolChoice).toEqual({ type: "none" });
+    // Last step drops tools so Groq is not sent tool_choice none, which gpt-oss rejects.
+    expect(model.doStreamCalls[1]?.tools ?? []).toEqual([]);
+    expect(model.doStreamCalls[1]?.toolChoice?.type ?? "auto").toBe("auto");
   });
 
   test("records provider failures as failed runs", async () => {
